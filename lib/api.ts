@@ -277,9 +277,11 @@ export async function ensureAuthToken(): Promise<string | null> {
     return null;
   }
 
-  // On internal networks, auto-login is active by default for seamless analyst workflow,
-  // unless explicitly disabled via NEXT_PUBLIC_DISABLE_AUTO_LOGIN=true.
-  const allowAutoLogin = process.env.NEXT_PUBLIC_DISABLE_AUTO_LOGIN !== "true";
+  // In local development, auto-login is available for workflow convenience.
+  // In production (NODE_ENV === "production"), auto-login is strictly disabled for security.
+  const isProduction = process.env.NODE_ENV === "production";
+  const allowAutoLogin =
+    !isProduction && process.env.NEXT_PUBLIC_DISABLE_AUTO_LOGIN !== "true";
   if (!allowAutoLogin) {
     return null;
   }

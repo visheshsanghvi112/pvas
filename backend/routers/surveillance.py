@@ -1,5 +1,5 @@
-from typing import Optional, Dict, Any
-from fastapi import APIRouter, Query, UploadFile, File, HTTPException, Depends
+from typing import Optional, Dict, Any, List
+from fastapi import APIRouter, Query, UploadFile, File, HTTPException, Depends, Response
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from backend.services.surveillance_service import EODSurveillanceService
@@ -30,22 +30,44 @@ def get_available_dates(current_user: SysUser = Depends(get_current_user)):
 
 @router.get("/watchlist")
 def get_watchlist(
+    response: Response,
     search: str = Query("", description="Search ticker symbol"),
     as_of_date: Optional[str] = Query(None, description="Observation Date YYYY-MM-DD"),
     window_days: int = Query(15, description="Analysis window length in trading days"),
     exchange: str = Query("ALL", description="Exchange scope: ALL, NSE, BSE"),
+    page: Optional[int] = Query(None, ge=1, description="Page number (1-based)"),
+    page_size: Optional[int] = Query(None, ge=1, le=500, description="Items per page"),
+    sort_by: Optional[str] = Query(None, description="Field to sort by"),
+    order: Optional[str] = Query("desc", description="Sort direction ('asc' or 'desc')"),
     current_user: SysUser = Depends(get_current_user)
 ):
-    return get_scrips(search=search, watchlist=True, as_of_date=as_of_date, window_days=window_days, exchange=exchange, current_user=current_user)
+    return get_scrips(
+        response=response,
+        search=search,
+        watchlist=True,
+        as_of_date=as_of_date,
+        window_days=window_days,
+        exchange=exchange,
+        page=page,
+        page_size=page_size,
+        sort_by=sort_by,
+        order=order,
+        current_user=current_user
+    )
 
 
 @router.get("/scrips")
 def get_scrips(
+    response: Response,
     search: str = Query("", description="Search ticker symbol"),
     watchlist: Optional[bool] = Query(None, description="Filter for watchlist-shortlisted scrips"),
     as_of_date: Optional[str] = Query(None, description="Observation Date YYYY-MM-DD"),
     window_days: int = Query(15, description="Analysis window length in trading days"),
     exchange: str = Query("ALL", description="Exchange scope: ALL, NSE, BSE"),
+    page: Optional[int] = Query(None, ge=1, description="Page number (1-based)"),
+    page_size: Optional[int] = Query(None, ge=1, le=500, description="Items per page"),
+    sort_by: Optional[str] = Query(None, description="Field to sort by"),
+    order: Optional[str] = Query("desc", description="Sort direction ('asc' or 'desc')"),
     current_user: SysUser = Depends(get_current_user)
 ):
     if watchlist:
@@ -53,7 +75,25 @@ def get_scrips(
     else:
         scrips = service.get_scrips_summary(as_of_date=as_of_date, window_days=window_days, exchange=exchange)
     if search:
-        scrips = [s for s in scrips if search.lower() in s["ticker"].lower() or search.lower() in (s.get("company") or "").lower()]
+        s_lower = search.lower()
+        scrips = [s for s in scrips if s_lower in s["ticker"].lower() or s_lower in (s.get("company") or "").lower()]
+
+    if sort_by:
+        reverse = (order.lower() == "desc") if order else True
+        def sort_val(x):
+            v = x.get(sort_by)
+            return v if v is not None else (-1e18 if reverse else 1e18)
+        try:
+            scrips = sorted(scrips, key=sort_val, reverse=reverse)
+        except TypeError:
+            scrips = sorted(scrips, key=lambda x: str(x.get(sort_by) or ""), reverse=reverse)
+
+    response.headers["X-Total-Count"] = str(len(scrips))
+
+    if page is not None and page_size is not None:
+        start = (page - 1) * page_size
+        return scrips[start:start + page_size]
+
     return scrips
 
 

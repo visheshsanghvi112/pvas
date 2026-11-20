@@ -12,7 +12,7 @@ export interface ParticipantsTabProps {
   detail: ScripDetail;
   participants: ParticipantAudit | null;
   windowDays: number;
-  onSelectPan: (pan: string) => void;
+  onSelectPan?: (pan: string) => void;
 }
 
 export function ParticipantsTab({
@@ -150,7 +150,7 @@ export function ParticipantsTab({
                   <button
                     type="button"
                     key={p.participant}
-                    onClick={() => onSelectPan(p.participant)}
+                    onClick={() => onSelectPan?.(p.participant)}
                     className="text-slate-800 hover:text-blue-600 hover:bg-blue-50 px-1.5 py-0.5 rounded inline-flex items-center gap-1 font-mono font-semibold text-xs whitespace-nowrap cursor-pointer transition-colors"
                     title="Click to view Client 360 profile"
                   >
@@ -254,7 +254,7 @@ export function ParticipantsTab({
                   <button
                     type="button"
                     key={p.participant}
-                    onClick={() => onSelectPan(p.participant)}
+                    onClick={() => onSelectPan?.(p.participant)}
                     className="text-slate-800 hover:text-blue-600 hover:bg-blue-50 px-1.5 py-0.5 rounded inline-flex items-center gap-1 font-mono font-semibold text-xs whitespace-nowrap cursor-pointer transition-colors"
                     title="Click to view Client 360 profile"
                   >
@@ -337,7 +337,7 @@ export function ParticipantsTab({
                 <button
                   type="button"
                   key={p.participant}
-                  onClick={() => onSelectPan(p.participant)}
+                  onClick={() => onSelectPan?.(p.participant)}
                   className="text-slate-800 hover:text-blue-600 hover:bg-blue-50 px-1.5 py-0.5 rounded inline-flex items-center gap-1 font-mono font-semibold text-xs whitespace-nowrap cursor-pointer transition-colors"
                   title="Click to view Client 360 profile"
                 >
@@ -425,7 +425,7 @@ export function ParticipantsTab({
                     <div className="inline-flex items-center gap-1 font-mono text-[11px]">
                       <button
                         type="button"
-                        onClick={() => onSelectPan(p1)}
+                        onClick={() => onSelectPan?.(p1)}
                         className="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 border border-slate-200 inline-flex items-center gap-1 cursor-pointer transition-colors"
                         title={`Click to view Client 360 profile for ${p1}`}
                       >
@@ -435,7 +435,7 @@ export function ParticipantsTab({
                       <span className="text-slate-300 font-bold">⇄</span>
                       <button
                         type="button"
-                        onClick={() => onSelectPan(p2)}
+                        onClick={() => onSelectPan?.(p2)}
                         className="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 border border-slate-200 inline-flex items-center gap-1 cursor-pointer transition-colors"
                         title={`Click to view Client 360 profile for ${p2}`}
                       >
@@ -540,7 +540,7 @@ export function ParticipantsTab({
               <button
                 type="button"
                 key={p.participant}
-                onClick={() => onSelectPan(p.participant)}
+                onClick={() => onSelectPan?.(p.participant)}
                 className="text-slate-800 hover:text-blue-600 hover:bg-blue-50 px-1.5 py-0.5 rounded inline-flex items-center gap-1 font-mono font-semibold text-xs whitespace-nowrap cursor-pointer transition-colors"
                 title="Click to view Client 360 profile"
               >

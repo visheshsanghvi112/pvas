@@ -10,7 +10,7 @@ export interface ShareholdersTabProps {
   detail: ScripDetail;
   shBreakdown: any;
   windowDays: number;
-  onSelectPan: (pan: string) => void;
+  onSelectPan?: (pan: string) => void;
 }
 
 export function ShareholdersTab({
@@ -462,7 +462,7 @@ export function ShareholdersTab({
                 <button
                   type="button"
                   key={`pan-${idx}`}
-                  onClick={() => sh.pan && onSelectPan(sh.pan)}
+                  onClick={() => sh.pan && onSelectPan?.(sh.pan)}
                   className="text-slate-800 hover:text-blue-600 hover:bg-blue-50 px-1.5 py-0.5 rounded inline-flex items-center gap-1 font-mono font-semibold text-xs whitespace-nowrap cursor-pointer transition-colors"
                   title="Click to view Client 360 profile"
                 >

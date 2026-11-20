@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import {
   AlertTriangle,
@@ -20,18 +21,15 @@ import { cn } from "@/lib/utils";
 import {
   fetchScripDetail,
   fetchScripParticipants,
-  fetchClient360,
   fetchShareholdingBreakdown,
   fetchCorporateActions,
   fetchAvailableTradingDates,
   downloadScripExcel,
   type ScripDetail,
   type ParticipantAudit,
-  type ClientDetail,
   type ExchangeScope,
 } from "@/lib/api";
 import { useUser } from "@/lib/user-context";
-import { SurveillanceDossierPdf } from "@/components/investigation/surveillance-dossier-pdf";
 import {
   OverviewTab,
   ShareholdersTab,
@@ -42,8 +40,16 @@ import {
   SectionHeader,
   Card,
 } from "@/components/investigation/tabs";
-import { Client360Drawer } from "@/components/investigation/client-360-drawer";
 import { FullscreenChartModal } from "@/components/investigation/fullscreen-chart-modal";
+
+// Lazy-load the heavy PDF dossier module on demand (saves ~66KB from initial bundle)
+const SurveillanceDossierPdf = dynamic(
+  () =>
+    import("@/components/investigation/surveillance-dossier-pdf").then(
+      (m) => m.SurveillanceDossierPdf
+    ),
+  { ssr: false }
+);
 
 // Re-export UI primitives for backward compatibility
 export { DataTable, SectionHeader, Card };
@@ -61,11 +67,15 @@ export function InvestigationWorkspace({ symbol }: { symbol: string }) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
+
   const urlAsOfDate = searchParams?.get("asOfDate") || "";
   const urlWindowDays = searchParams?.get("windowDays")
     ? Number(searchParams.get("windowDays"))
     : 15;
   const urlExchange = (searchParams?.get("exchange") as ExchangeScope) || "ALL";
+
+  // Fast, instant client-side tab state (zero router transitions, zero lag)
+  const [activeTab, setActiveTab] = useState<TabType>("Overview");
 
   const [availableDates, setAvailableDates] = useState<string[]>([]);
   const [selectedDate, setSelectedDate] = useState<string>(urlAsOfDate);
@@ -79,7 +89,6 @@ export function InvestigationWorkspace({ symbol }: { symbol: string }) {
   const availableDateSet = useMemo(() => new Set(availableDates), [availableDates]);
 
   const { currentUser } = useUser();
-  const [activeTab, setActiveTab] = useState<TabType>("Overview");
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isDossierOpen, setIsDossierOpen] = useState(false);
   const [autoPrintPdf, setAutoPrintPdf] = useState(false);
@@ -90,16 +99,17 @@ export function InvestigationWorkspace({ symbol }: { symbol: string }) {
     chart: React.ReactNode;
   } | null>(null);
 
-  // Initialize available dates
+  // Initialize available dates once
   useEffect(() => {
+    let isCancelled = false;
     async function loadDates() {
       const dates = await fetchAvailableTradingDates();
+      if (isCancelled) return;
       if (dates && dates.length > 0) {
         setAvailableDates(dates);
 
         const targetDate = urlAsOfDate || dates[0];
         if (urlAsOfDate && !dates.includes(urlAsOfDate)) {
-          // Auto-correct to nearest previous valid trading date, or earliest archive session
           const nearest =
             (dates.find((d) => d <= urlAsOfDate) || dates[dates.length - 1]) ?? dates[0];
           setToastAlert({
@@ -108,7 +118,6 @@ export function InvestigationWorkspace({ symbol }: { symbol: string }) {
           });
           setSelectedDate(nearest);
 
-          // Update URL without reload to reflect corrected date
           const newParams = new URLSearchParams(searchParams?.toString() || "");
           newParams.set("asOfDate", nearest);
           newParams.delete("exchange");
@@ -124,24 +133,24 @@ export function InvestigationWorkspace({ symbol }: { symbol: string }) {
       }
     }
     loadDates();
-  }, [urlAsOfDate, router, pathname, searchParams]);
+    return () => {
+      isCancelled = true;
+    };
+  }, [urlAsOfDate]);
 
+  // Data states
   const [detail, setDetail] = useState<ScripDetail | null>(null);
   const [participants, setParticipants] = useState<ParticipantAudit | null>(null);
-  const [client360, setClient360] = useState<ClientDetail | null>(null);
   const [shBreakdown, setShBreakdown] = useState<any>(null);
   const [corpActions, setCorpActions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [selectedPan, setSelectedPan] = useState<string | null>(null);
 
-  // Keyboard shortcut: ESC exits Fullscreen mode, closes expanded chart modal, or closes Client 360 drawer
+  // Keyboard shortcut: ESC exits Fullscreen mode or closes expanded chart modal
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        if (selectedPan) {
-          setSelectedPan(null);
-        } else if (expandedChart) {
+        if (expandedChart) {
           setExpandedChart(null);
         } else if (isFullscreen) {
           setIsFullscreen(false);
@@ -150,29 +159,27 @@ export function InvestigationWorkspace({ symbol }: { symbol: string }) {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isFullscreen, expandedChart, selectedPan]);
+  }, [isFullscreen, expandedChart]);
 
-  // Lock body scroll when Client 360 drawer, expanded chart, or PDF dossier is active
+  // Lock body scroll when expanded chart or PDF dossier is active
   useEffect(() => {
-    if (selectedPan || expandedChart || isDossierOpen) {
+    if (expandedChart || isDossierOpen) {
       const original = document.body.style.overflow;
       document.body.style.overflow = "hidden";
       return () => {
         document.body.style.overflow = original;
       };
     }
-  }, [selectedPan, expandedChart, isDossierOpen]);
+  }, [expandedChart, isDossierOpen]);
 
+  // Fast concurrent load of all tab datasets on page mount or date change (instant 0ms tab switching)
   useEffect(() => {
-    // If dates are loading and selectedDate has not been initialized yet, wait for initialization
     if (!selectedDate && availableDates.length > 0) return;
     let isCancelled = false;
-    async function load() {
+
+    async function loadAllData() {
       setLoading(true);
       setError(null);
-      setParticipants(null);
-      setShBreakdown(null);
-      setCorpActions([]);
       try {
         const [d, p, sh, ca] = await Promise.all([
           fetchScripDetail(symbol, selectedDate || undefined, windowDays, exchange),
@@ -190,7 +197,7 @@ export function InvestigationWorkspace({ symbol }: { symbol: string }) {
         }
       } catch (e: any) {
         if (!isCancelled) {
-          console.error("Failed to load investigation workspace data", e);
+          console.error("[InvestigationWorkspace] Failed to load data:", e);
           setError(e?.message || "Failed to load. Ensure backend is running.");
         }
       } finally {
@@ -199,22 +206,12 @@ export function InvestigationWorkspace({ symbol }: { symbol: string }) {
         }
       }
     }
-    load();
+
+    loadAllData();
     return () => {
       isCancelled = true;
     };
   }, [symbol, selectedDate, windowDays, exchange, availableDates.length]);
-
-  useEffect(() => {
-    if (selectedPan) {
-      setClient360(null);
-      fetchClient360(selectedPan)
-        .then((c) => setClient360(c))
-        .catch(() => setClient360(null));
-    } else {
-      setClient360(null);
-    }
-  }, [selectedPan]);
 
   // Date Navigation Helpers
   const dateIndex = useMemo(() => {
@@ -405,7 +402,6 @@ export function InvestigationWorkspace({ symbol }: { symbol: string }) {
     >
       {/* ── UNIFIED HERO COMMAND HEADER & NAV BAR ── */}
       <div className="sticky top-0 z-40 bg-white border-b border-slate-200/90 shadow-xs">
-        {/* Top Header & Metric Strip (Hidden in Fullscreen Mode) */}
         {!isFullscreen && (
           <div className="px-5 pt-3.5 pb-2.5 space-y-2.5">
             {/* Row 1: Company + Controls */}
@@ -636,7 +632,6 @@ export function InvestigationWorkspace({ symbol }: { symbol: string }) {
             detail={detail}
             shBreakdown={shBreakdown}
             windowDays={windowDays}
-            onSelectPan={setSelectedPan}
           />
         )}
 
@@ -662,17 +657,9 @@ export function InvestigationWorkspace({ symbol }: { symbol: string }) {
             detail={detail}
             participants={participants}
             windowDays={windowDays}
-            onSelectPan={setSelectedPan}
           />
         )}
       </div>
-
-      {/* ── CLIENT 360° INTELLIGENCE DRAWER ── */}
-      <Client360Drawer
-        selectedPan={selectedPan}
-        client360={client360}
-        onClose={() => setSelectedPan(null)}
-      />
 
       {/* HIGH-RES FULLSCREEN CHART MODAL */}
       <FullscreenChartModal
@@ -689,20 +676,22 @@ export function InvestigationWorkspace({ symbol }: { symbol: string }) {
         type="warning"
       />
 
-      {/* Comprehensive Surveillance Dossier PDF Modal & Print Container */}
-      <SurveillanceDossierPdf
-        detail={detail}
-        shBreakdown={shBreakdown}
-        corpActions={corpActions}
-        participants={participants}
-        selectedDate={selectedDate}
-        windowDays={windowDays}
-        exchange={exchange}
-        isOpen={isDossierOpen}
-        onClose={() => setIsDossierOpen(false)}
-        currentUser={currentUser}
-        autoPrint={autoPrintPdf}
-      />
+      {/* Comprehensive Surveillance Dossier PDF Modal & Print Container (Dynamically Loaded) */}
+      {isDossierOpen && (
+        <SurveillanceDossierPdf
+          detail={detail}
+          shBreakdown={shBreakdown}
+          corpActions={corpActions}
+          participants={participants}
+          selectedDate={selectedDate}
+          windowDays={windowDays}
+          exchange={exchange}
+          isOpen={isDossierOpen}
+          onClose={() => setIsDossierOpen(false)}
+          currentUser={currentUser}
+          autoPrint={autoPrintPdf}
+        />
+      )}
     </div>
   );
 }

@@ -33,6 +33,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     Numeric,
     SmallInteger,
@@ -109,6 +110,7 @@ class DailyMarketEod(Base):
 
     __table_args__ = (
         UniqueConstraint("symbol", "trade_date", name="uk_market_symbol_date"),
+        Index("ix_eod_symbol_date", "symbol", "trade_date"),
     )
 
 
@@ -117,13 +119,17 @@ class MarketBaselineStat(Base):
 
     stat_id:              Mapped[int]             = mapped_column(Integer, primary_key=True, autoincrement=True)
     symbol:               Mapped[str]             = mapped_column(String(20), nullable=False, index=True)
-    trade_date:           Mapped[date]            = mapped_column(Date, nullable=False)
+    trade_date:           Mapped[date]            = mapped_column(Date, nullable=False, index=True)
     base_price_180d:      Mapped[float]           = mapped_column(Numeric(15, 2), nullable=False)
     baseline_volume_mean: Mapped[float]           = mapped_column(Numeric(18, 2), nullable=False)
     baseline_volume_std:  Mapped[float]           = mapped_column(Numeric(18, 2), nullable=False)
     return_mean_180d:     Mapped[Optional[float]] = mapped_column(Numeric(12, 6), nullable=True, default=0.0)
     return_std_180d:      Mapped[Optional[float]] = mapped_column(Numeric(12, 6), nullable=True, default=0.02)
     peak_high_180d:       Mapped[Optional[float]] = mapped_column(Numeric(15, 2), nullable=True)
+
+    __table_args__ = (
+        Index("ix_baseline_symbol_date", "symbol", "trade_date"),
+    )
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -135,7 +141,7 @@ class ParticipantDailyTrade(Base):
 
     trade_summary_id:          Mapped[int]             = mapped_column(Integer, primary_key=True, autoincrement=True)
     symbol:                    Mapped[str]             = mapped_column(String(20), nullable=False, index=True)
-    trade_date:                Mapped[date]            = mapped_column(Date, nullable=False)
+    trade_date:                Mapped[date]            = mapped_column(Date, nullable=False, index=True)
     client_pan:                Mapped[str]             = mapped_column(String(10), ForeignKey("client_identity_master.client_pan"), nullable=False, index=True)
     client_legal_name:         Mapped[Optional[str]]   = mapped_column(String(250), nullable=True)
     trading_member_id:         Mapped[Optional[str]]   = mapped_column(String(20), nullable=True)
@@ -153,6 +159,7 @@ class ParticipantDailyTrade(Base):
 
     __table_args__ = (
         UniqueConstraint("symbol", "trade_date", "client_pan", name="uk_participant_sym_date_pan"),
+        Index("ix_part_symbol_date", "symbol", "trade_date"),
     )
 
 
@@ -165,7 +172,7 @@ class CounterpartyTradePair(Base):
 
     pair_match_id:            Mapped[int]             = mapped_column(Integer, primary_key=True, autoincrement=True)
     symbol:                   Mapped[str]             = mapped_column(String(20), nullable=False, index=True)
-    trade_date:               Mapped[date]            = mapped_column(Date, nullable=False)
+    trade_date:               Mapped[date]            = mapped_column(Date, nullable=False, index=True)
     buyer_pan:                Mapped[str]             = mapped_column(String(10), ForeignKey("client_identity_master.client_pan"), nullable=False, index=True)
     buyer_legal_name:         Mapped[Optional[str]]   = mapped_column(String(250), nullable=True)
     seller_pan:               Mapped[str]             = mapped_column(String(10), ForeignKey("client_identity_master.client_pan"), nullable=False, index=True)
@@ -179,6 +186,10 @@ class CounterpartyTradePair(Base):
     reverse_matched_quantity: Mapped[Optional[int]]   = mapped_column(BigInteger, nullable=True, default=0)
     is_same_broker_wash:      Mapped[bool]            = mapped_column(Boolean, nullable=False, default=False)
     algo_execution_flag:      Mapped[Optional[int]]   = mapped_column(SmallInteger, nullable=True, default=0)
+
+    __table_args__ = (
+        Index("ix_pairs_symbol_date", "symbol", "trade_date"),
+    )
 
 
 # ══════════════════════════════════════════════════════════════════════════════

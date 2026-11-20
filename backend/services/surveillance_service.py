@@ -5,10 +5,14 @@ import json
 import re
 import ast
 import hashlib
+import logging
+from collections import OrderedDict
 from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Any, Optional, cast
 import numpy as np
 import pandas as pd
+
+logger = logging.getLogger("pvasf.surveillance")
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 if ROOT_DIR not in sys.path:
@@ -53,7 +57,7 @@ class EODSurveillanceService:
         self._load_persisted_config()
         self.engine = SurveillanceEngine(self.config)
         self.calendar = MarketCalendarService()
-        self._summary_cache: Dict[str, List[Dict[str, Any]]] = {}
+        self._summary_cache: OrderedDict[str, List[Dict[str, Any]]] = OrderedDict()
         self._cached_trading_dates: Optional[List[str]] = None
         
         # Load genuine EOD pricing archives from daily_market_eod
@@ -95,7 +99,7 @@ class EODSurveillanceService:
                         self.config.threshold = float(data["threshold"])
                     return
         except Exception as e:
-            print(f"[surveillance_service] Warning: Failed to load config from {CONFIG_PATH}: {e}")
+            logger.warning(f"Failed to load config from {CONFIG_PATH}: {e}")
 
         # Fallback: check SQLite compliance_audit_logs for most recent UPDATE_MODEL_WEIGHTS record
         try:
@@ -121,7 +125,7 @@ class EODSurveillanceService:
             finally:
                 db.close()
         except Exception as e:
-            print(f"[surveillance_service] Warning: Audit log config recovery error: {e}")
+            logger.warning(f"Audit log config recovery error: {e}")
 
     def _save_persisted_config(self) -> None:
         """Persists current weights and threshold to disk."""
@@ -135,7 +139,7 @@ class EODSurveillanceService:
             with open(CONFIG_PATH, "w") as f:
                 json.dump(payload, f, indent=2)
         except Exception as e:
-            print(f"[surveillance_service] Warning: Failed to write {CONFIG_PATH}: {e}")
+            logger.warning(f"Failed to write {CONFIG_PATH}: {e}")
 
     def _load_db_eod(self) -> Optional[pd.DataFrame]:
         """Loads EOD OHLCV data directly from daily_market_eod with true dynamic price bands."""
@@ -169,7 +173,7 @@ class EODSurveillanceService:
                     cleaned["DateStr"] = cleaned["Date"].astype(str).str[:10]
                 return cleaned
         except Exception as e:
-            print(f"[surveillance_service] DB EOD load error: {e}")
+            logger.error(f"DB EOD load error: {e}")
         finally:
             if db:
                 db.close()
@@ -227,7 +231,7 @@ class EODSurveillanceService:
                     cleaned["DateStr"] = cleaned["Date"].astype(str).str[:10]
                 return cleaned
         except Exception as e:
-            print(f"[surveillance_service] DB single EOD load error for {ticker}: {e}")
+            logger.error(f"DB single EOD load error for {ticker}: {e}")
         finally:
             if db:
                 db.close()
@@ -311,7 +315,7 @@ class EODSurveillanceService:
                 df["CounterpartyPAN"] = "UNKNOWN"
                 return df
         except Exception as e:
-            print(f"[surveillance_service] DB trades load error: {e}")
+            logger.error(f"DB trades load error: {e}")
         finally:
             if db:
                 db.close()
@@ -346,7 +350,7 @@ class EODSurveillanceService:
             if not df.empty:
                 return df
         except Exception as e:
-            print(f"[surveillance_service] DB pairs load error: {e}")
+            logger.error(f"DB pairs load error: {e}")
         finally:
             if db:
                 db.close()
@@ -366,7 +370,7 @@ class EODSurveillanceService:
                     if fname.endswith(".json"):
                         os.remove(os.path.join(CACHE_DIR, fname))
         except Exception as e:
-            print(f"[surveillance_service] Warning: Failed to clear disk cache: {e}")
+            logger.warning(f"Failed to clear disk cache: {e}")
 
     def update_weights(self, weights: Dict[str, float], threshold: Optional[float] = None) -> SurveillanceConfig:
         """Dynamically updates scoring weights w1..w5 and risk score threshold, persisting to disk."""
@@ -396,7 +400,7 @@ class EODSurveillanceService:
                 db = SessionLocal()
                 dates = [r[0] for r in db.query(DailyMarketEod.trade_date).distinct().order_by(DailyMarketEod.trade_date.desc()).all()]
             except Exception as e:
-                print(f"[surveillance_service] DB dates error: {e}")
+                logger.error(f"DB dates error: {e}")
                 dates = []
             finally:
                 if db:
@@ -499,6 +503,7 @@ class EODSurveillanceService:
         weights_tuple = tuple(sorted(self.config.weights.items()))
         cache_key = f"{CACHE_VERSION}_{resolved_date}_{eff_window}_{exchange}_{self.config.threshold}_{weights_tuple}"
         if hasattr(self, "_summary_cache") and cache_key in self._summary_cache:
+            self._summary_cache.move_to_end(cache_key)
             return self._summary_cache[cache_key]
 
         # Check persistent disk cache for instant sub-millisecond cold hits
@@ -595,18 +600,39 @@ class EODSurveillanceService:
                     "venue_trigger": venue_trigger
                 })
             except Exception as e:
-                print(f"[skip] {ticker}: {e}")
+                logger.debug(f"[skip] {ticker}: {e}")
                 
         results.sort(key=lambda x: x["risk_score"], reverse=True)
         if hasattr(self, "_summary_cache"):
+            if cache_key in self._summary_cache:
+                self._summary_cache.move_to_end(cache_key)
             self._summary_cache[cache_key] = results
+            if len(self._summary_cache) > 64:
+                self._summary_cache.popitem(last=False)
         if disk_cache_file:
             try:
                 with open(disk_cache_file, "w") as f:
                     json.dump(results, f)
+                self._prune_disk_cache()
             except Exception:
                 pass
         return results
+
+    @staticmethod
+    def _prune_disk_cache(max_files: int = 150) -> None:
+        """Limits disk cache directory size to prevent unbounded disk growth."""
+        try:
+            if os.path.isdir(CACHE_DIR):
+                files = [os.path.join(CACHE_DIR, f) for f in os.listdir(CACHE_DIR) if f.endswith(".json")]
+                if len(files) > max_files:
+                    files.sort(key=os.path.getmtime)
+                    for f in files[: len(files) - max_files]:
+                        try:
+                            os.remove(f)
+                        except OSError:
+                            pass
+        except Exception as e:
+            logger.warning(f"Disk cache pruning notice: {e}")
 
     def get_scrip_detail(self, ticker: str, as_of_date: Optional[str] = None, window_days: int = 15, exchange: str = "ALL") -> Dict[str, Any]:
         """Returns scrip EOD OHLCV price/volume history and calculated core PV metrics as of observation date."""
@@ -853,7 +879,7 @@ class EODSurveillanceService:
                         break
 
         except Exception as e:
-            print(f"[surveillance_service] Shareholding DB lookup error: {e}")
+            logger.error(f"Shareholding DB lookup error: {e}")
         finally:
             if db:
                 db.close()
@@ -894,7 +920,7 @@ class EODSurveillanceService:
                     for a in ann_list
                 ]
         except Exception as e:
-            print(f"[surveillance_service] Announcements DB lookup error: {e}")
+            logger.error(f"Announcements DB lookup error: {e}")
         finally:
             if db:
                 db.close()
@@ -1014,7 +1040,7 @@ class EODSurveillanceService:
                     if pan_code and full_name:
                         pan_names[pan_code] = full_name
         except Exception as e:
-            print(f"[surveillance_service] PAN name lookup error: {e}")
+            logger.error(f"PAN name lookup error: {e}")
         finally:
             if db:
                 db.close()
@@ -1253,7 +1279,7 @@ class EODSurveillanceService:
                 "top1_pct_180": top1_pct_180,
             }
         except Exception as e:
-            print(f"[surveillance_service] Shareholding breakdown error: {e}")
+            logger.error(f"Shareholding breakdown error: {e}")
             return {
                 "symbol": ticker,
                 "quarterly_history": [],
@@ -1315,7 +1341,7 @@ class EODSurveillanceService:
                 })
             return res
         except Exception as e:
-            print(f"[surveillance_service] Corporate actions error: {e}")
+            logger.error(f"Corporate actions error: {e}")
             return []
         finally:
             if db:
