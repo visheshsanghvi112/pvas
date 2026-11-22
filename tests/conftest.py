@@ -24,6 +24,7 @@ if os.path.exists(REAL_DB_PATH):
     src.close()
 
 os.environ["DATABASE_URL"] = f"sqlite:///{TEMP_DB_PATH}"
+os.environ["PVASF_STRICT_AUTH"] = "true"
 
 
 @pytest.fixture(scope="session", autouse=True)

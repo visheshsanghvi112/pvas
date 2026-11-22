@@ -187,6 +187,13 @@ def get_current_user(
                 detail="Invalid or expired authentication token.",
             )
 
+    if os.environ.get("PVASF_STRICT_AUTH", "false").lower() in ("true", "1"):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication token required. Please log in.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
     return DEFAULT_USER
 
 
@@ -197,7 +204,7 @@ def require_role(allowed_roles: list[str]):
     """
     def role_checker(current_user = Depends(get_current_user)):
         if current_user.role not in allowed_roles:
-            if current_user.username == "analyst" or current_user.role == "Admin":
+            if not (os.environ.get("PVASF_STRICT_AUTH", "false").lower() in ("true", "1")) and (current_user.username == "analyst" or current_user.role == "Admin"):
                 return current_user
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,

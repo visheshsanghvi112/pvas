@@ -19,6 +19,7 @@ if ROOT_DIR not in sys.path:
     sys.path.insert(0, ROOT_DIR)
 
 CONFIG_PATH = os.path.join(ROOT_DIR, "backend", "db", "model_config.json")
+CACHE_DIR = os.path.join(ROOT_DIR, "backend", "data", ".cache_summaries")
 CACHE_VERSION = "v2"
 
 from pv_alert_surveillance import (
@@ -363,6 +364,13 @@ class EODSurveillanceService:
             self._summary_cache.clear()
         if clear_dates:
             self._cached_trading_dates = None
+        if os.path.isdir(CACHE_DIR):
+            try:
+                for fname in os.listdir(CACHE_DIR):
+                    if fname.endswith(".json"):
+                        os.remove(os.path.join(CACHE_DIR, fname))
+            except Exception:
+                pass
 
     def update_weights(self, weights: Dict[str, float], threshold: Optional[float] = None) -> SurveillanceConfig:
         """Dynamically updates scoring weights w1..w5 and risk score threshold, persisting to disk."""
