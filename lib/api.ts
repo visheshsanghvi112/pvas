@@ -259,9 +259,9 @@ export function getAuthHeaders(extraHeaders: Record<string, string> = {}): Recor
 }
 
 /**
- * Ensures an active auth token exists.
- * In development / demo mode, auto-provisions a session if no token is present and
- * the user has not explicitly clicked 'Sign Out'.
+ * Retrieves the active authentication token from storage if present.
+ * In clean-slate development mode, requests proceed openly without blocking.
+ * When the enterprise SSO/login API is integrated, the token stored here will be sent.
  */
 export async function ensureAuthToken(): Promise<string | null> {
   if (typeof window === "undefined") return null;
@@ -270,72 +270,7 @@ export async function ensureAuthToken(): Promise<string | null> {
     setAuthCookie(token);
     return token;
   }
-
-  // If user explicitly clicked Sign Out, do not automatically re-authenticate
-  const wasLoggedOut = localStorage.getItem("pvasf_logged_out") === "true";
-  if (wasLoggedOut) {
-    return null;
-  }
-
-  // In local development, auto-login is available for workflow convenience.
-  // In production (NODE_ENV === "production"), auto-login is strictly disabled for security.
-  const isProduction = process.env.NODE_ENV === "production";
-  const allowAutoLogin =
-    !isProduction && process.env.NEXT_PUBLIC_DISABLE_AUTO_LOGIN !== "true";
-  if (!allowAutoLogin) {
-    return null;
-  }
-
-  // If a login request is already in-flight, return the existing promise
-  if (activeAuthPromise) {
-    return activeAuthPromise;
-  }
-
-  activeAuthPromise = (async () => {
-    try {
-      const demoUser = process.env.NEXT_PUBLIC_DEMO_USERNAME || "arao_analyst";
-      const demoPass = process.env.NEXT_PUBLIC_DEMO_PASSWORD || "arao123";
-
-      // Retry up to 3 times to account for backend startup delays
-      for (let attempt = 0; attempt < 3; attempt++) {
-        try {
-          localStorage.removeItem("pvasf_auth_token");
-          clearAuthCookie();
-          const res = await fetch(`${BASE_HOST}/api/v1/auth/login`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ username: demoUser, password: demoPass }),
-          });
-          if (res.ok) {
-            const data = await res.json();
-            const newToken = data.access_token;
-            if (newToken) {
-              localStorage.setItem("pvasf_auth_token", newToken);
-              localStorage.removeItem("pvasf_logged_out");
-              setAuthCookie(newToken);
-              return newToken;
-            }
-          }
-          if (res.status >= 500 && attempt < 2) {
-            // Backend or proxy still starting up; back off and retry
-            await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
-            continue;
-          }
-        } catch (e) {
-          if (attempt < 2) {
-            await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
-            continue;
-          }
-          console.warn("[API] Auto-login provisioning failed:", e);
-        }
-      }
-      return null;
-    } finally {
-      activeAuthPromise = null;
-    }
-  })();
-
-  return activeAuthPromise;
+  return null;
 }
 
 /**

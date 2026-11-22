@@ -19,7 +19,6 @@ if ROOT_DIR not in sys.path:
     sys.path.insert(0, ROOT_DIR)
 
 CONFIG_PATH = os.path.join(ROOT_DIR, "backend", "db", "model_config.json")
-CACHE_DIR = os.path.join(ROOT_DIR, "backend", "data", ".cache_summaries")
 CACHE_VERSION = "v2"
 
 from pv_alert_surveillance import (
@@ -359,18 +358,11 @@ class EODSurveillanceService:
 
 
     def _invalidate_caches(self, clear_dates: bool = False) -> None:
-        """Clears in-memory and persistent disk summary caches (and optionally trading date cache)."""
+        """Clears in-memory summary caches (and optionally trading date cache)."""
         if hasattr(self, "_summary_cache"):
             self._summary_cache.clear()
         if clear_dates:
             self._cached_trading_dates = None
-        try:
-            if os.path.isdir(CACHE_DIR):
-                for fname in os.listdir(CACHE_DIR):
-                    if fname.endswith(".json"):
-                        os.remove(os.path.join(CACHE_DIR, fname))
-        except Exception as e:
-            logger.warning(f"Failed to clear disk cache: {e}")
 
     def update_weights(self, weights: Dict[str, float], threshold: Optional[float] = None) -> SurveillanceConfig:
         """Dynamically updates scoring weights w1..w5 and risk score threshold, persisting to disk."""
@@ -506,22 +498,6 @@ class EODSurveillanceService:
             self._summary_cache.move_to_end(cache_key)
             return self._summary_cache[cache_key]
 
-        # Check persistent disk cache for instant sub-millisecond cold hits
-        disk_cache_file: Optional[str] = None
-        try:
-            os.makedirs(CACHE_DIR, exist_ok=True)
-            key_hash = hashlib.md5(cache_key.encode("utf-8")).hexdigest()
-            disk_cache_file = os.path.join(CACHE_DIR, f"{key_hash}.json")
-            if os.path.exists(disk_cache_file):
-                with open(disk_cache_file, "r") as f:
-                    cached_results = json.load(f)
-                if isinstance(cached_results, list) and len(cached_results) > 0:
-                    if hasattr(self, "_summary_cache"):
-                        self._summary_cache[cache_key] = cached_results
-                    return cached_results
-        except Exception:
-            disk_cache_file = None
-
         if resolved_date:
             if "DateStr" not in df_source.columns:
                 df_source["DateStr"] = df_source["Date"].astype(str).str[:10]
@@ -609,30 +585,7 @@ class EODSurveillanceService:
             self._summary_cache[cache_key] = results
             if len(self._summary_cache) > 64:
                 self._summary_cache.popitem(last=False)
-        if disk_cache_file:
-            try:
-                with open(disk_cache_file, "w") as f:
-                    json.dump(results, f)
-                self._prune_disk_cache()
-            except Exception:
-                pass
         return results
-
-    @staticmethod
-    def _prune_disk_cache(max_files: int = 150) -> None:
-        """Limits disk cache directory size to prevent unbounded disk growth."""
-        try:
-            if os.path.isdir(CACHE_DIR):
-                files = [os.path.join(CACHE_DIR, f) for f in os.listdir(CACHE_DIR) if f.endswith(".json")]
-                if len(files) > max_files:
-                    files.sort(key=os.path.getmtime)
-                    for f in files[: len(files) - max_files]:
-                        try:
-                            os.remove(f)
-                        except OSError:
-                            pass
-        except Exception as e:
-            logger.warning(f"Disk cache pruning notice: {e}")
 
     def get_scrip_detail(self, ticker: str, as_of_date: Optional[str] = None, window_days: int = 15, exchange: str = "ALL") -> Dict[str, Any]:
         """Returns scrip EOD OHLCV price/volume history and calculated core PV metrics as of observation date."""
