@@ -93,6 +93,20 @@ def main():
                 print(f"      [NOTE] Adding {len(missing_pans)} missing counterparties to client_identity_master...")
                 # Extract names for missing pans
                 missing_records = []
+                date_col = "TRADE_DATE" if "TRADE_DATE" in df.columns else "trade_date"
+                min_date = str(df[date_col].min())[:10] if date_col in df.columns and not df.empty else "2025-10-14"
+                _pan_entity_map = {
+                    "P": "INDIVIDUAL",
+                    "C": "CORPORATE",
+                    "H": "HUF",
+                    "F": "PARTNERSHIP_LLP",
+                    "T": "TRUST",
+                    "A": "AOP",
+                    "B": "BOI",
+                    "G": "GOVERNMENT",
+                    "J": "ARTIFICIAL_JURIDICAL",
+                    "L": "LOCAL_AUTHORITY",
+                }
                 for p in missing_pans:
                     # find name from buyer or seller
                     name = "UNKNOWN COUNTERPARTY"
@@ -103,7 +117,14 @@ def main():
                         s_match = df[df["SELLER_PAN"] == p]
                         if not s_match.empty:
                             name = str(s_match.iloc[0]["SELLER_NAME"]).strip()
-                    missing_records.append((p, name, "INDIVIDUAL", "ACTIVE", "MUMBAI", "2024-01-01", "MEDIUM"))
+                    p_upper = str(p or "").strip().upper()
+                    if p_upper.startswith("PROP") or name.upper().startswith("PROPRIETARY TRADING POOL"):
+                        etype = "PROPRIETARY"
+                    elif len(p_upper) >= 4:
+                        etype = _pan_entity_map.get(p_upper[3], "UNKNOWN")
+                    else:
+                        etype = "UNKNOWN"
+                    missing_records.append((p, name, etype, "ACTIVE", None, min_date, "STANDARD"))
                 
                 cursor.executemany("""
                     INSERT INTO client_identity_master (
@@ -121,7 +142,7 @@ def main():
                 s_tm = str(r["SELLER_BROKER_ID"])
                 
                 is_same_broker = 1 if b_tm == s_tm else 0
-                is_algo = 1 if any(kw in b_name.upper() or kw in s_name.upper() for kw in ["LLP", "CAPITAL", "RESEARCH", "SECURITIES", "ALGO", "QUANT", "FINANCIAL", "VENTURE"]) else 0
+                is_algo = 0  # Raw exchange PAN_PAIR extracts omit order-level algo flags; never infer from entity name keywords
                 
                 trade_dt = str(r["TRADE_DATE"])[:10]
                 

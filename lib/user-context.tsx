@@ -109,7 +109,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
           id: data.id || 1,
           username: data.username || "analyst",
           name: data.full_name || data.username || "Surveillance Analyst",
-          role: "Admin",
+          role: data.role || "Admin",
           email: data.email || "analyst@exchange.internal",
           department: data.department || "Market Surveillance & Risk Oversight",
           is_active: true,

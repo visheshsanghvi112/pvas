@@ -67,7 +67,7 @@ class TradeMatchDetail(TradeMatchRecord):
 # ── Filter schema (used by query endpoints) ───────────────────────────────────
 
 class TradeMatchesFilter(BaseModel):
-    symbol:              Optional[str]  = Field(None, description="Filter by symbol e.g. NOVAENERGY")
+    symbol:              Optional[str]  = Field(None, description="Filter by symbol e.g. SKMEGGPROD")
     date_from:           Optional[date] = Field(None, description="Inclusive start date (YYYY-MM-DD)")
     date_to:             Optional[date] = Field(None, description="Inclusive end date (YYYY-MM-DD)")
     session_type:        Optional[int]  = Field(None, description="1=Pre-Open, 2=Market, 3=Close")

@@ -11,7 +11,7 @@ import sqlite3
 import tempfile
 import pytest
 
-TEMP_DB_PATH = os.path.join(tempfile.gettempdir(), "pvasf_test_surveillance_isolated.db")
+TEMP_DB_PATH = os.path.join(tempfile.gettempdir(), f"pvasf_test_surveillance_{os.getpid()}.db")
 REAL_DB_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "backend", "db", "surveillance.db"))
 
 # Ensure DATABASE_URL is set before any backend modules are imported

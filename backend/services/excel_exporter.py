@@ -127,7 +127,7 @@ def build_surveillance_dossier_excel(
         except Exception:
             pass
 
-    company = raw_company or f"{symbol.title()} Ltd"
+    company = raw_company or symbol
     isin = raw_isin if raw_isin and raw_isin != "N/A" else "—"
 
     metrics = detail.get("metrics") or {}

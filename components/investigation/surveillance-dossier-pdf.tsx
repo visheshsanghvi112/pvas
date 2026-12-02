@@ -30,10 +30,6 @@ interface SurveillanceDossierPdfProps {
 
 // ── Curated Security & Company Lookups ──
 const COMPANY_NAMES: Record<string, [string, string]> = {
-  NOVAENERGY: ["Nova Energy Ltd", "INE752716A01"],
-  ALPHATECH: ["Alpha Technologies Ltd", "INE001A01010"],
-  ZENITHBIO: ["Zenith Bio-Tech Ltd", "INE003C01030"],
-  ORBITCEM: ["Orbit Cement Ltd", "INE004D01040"],
   TCS: ["Tata Consultancy Services Ltd", "INE467B01029"],
   SBIN: ["State Bank of India", "INE062A01020"],
   ICICIBANK: ["ICICI Bank Ltd", "INE090A01021"],
@@ -304,9 +300,9 @@ export function SurveillanceDossierPdf({
   const { metrics, summary, history = [], company: rawCompany, symbol: rawSymbol, isin: rawIsin } = detail;
   const symbol = (rawSymbol || "SCRIP").toUpperCase();
   const lookup = COMPANY_NAMES[symbol];
-  const company = (rawCompany && rawCompany.toUpperCase() !== symbol)
+  const company = (rawCompany && rawCompany.trim() !== "" && rawCompany.toUpperCase() !== symbol)
     ? rawCompany
-    : lookup ? lookup[0] : `${symbol.charAt(0) + symbol.slice(1).toLowerCase()} Ltd`;
+    : lookup ? lookup[0] : symbol;
   const isin = rawIsin && rawIsin !== "N/A" ? rawIsin : lookup ? lookup[1] : "—";
 
   // Standardized 100-Point Model
@@ -504,8 +500,8 @@ export function SurveillanceDossierPdf({
                   <span className="font-mono font-bold text-slate-900">{selectedDate} <span className="text-slate-400 font-normal font-sans text-[10px]">({windowDays}D)</span></span>
                 </div>
                 <div>
-                  <span className="text-slate-500 text-[10.5px] font-medium block">Trading Venues</span>
-                  <span className="font-bold text-slate-900">NSE & BSE</span>
+                  <span className="text-slate-500 text-[10.5px] font-medium block">Trading Venue</span>
+                  <span className="font-bold text-slate-900">{_exchange && _exchange !== "ALL" ? _exchange : "NSE"}</span>
                 </div>
               </div>
             </div>

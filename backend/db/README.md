@@ -47,11 +47,11 @@ All application features, surveillance scoring engines, and API endpoints map st
 python3 -c "from backend.db.database import init_db; init_db()"
 ```
 
-### B. Completely Re-Seed the Database from Scratch
+### B. Initialize Schema, Views & Portal User Accounts
 ```bash
 python3 -m backend.db.seed
 ```
-*Note: Running `seed.py` drops and recreates all tables, populating all 15 tables with clean, synchronized data.*
+*Note: Running `seed.py` ensures the 15 relational tables, 3 analytical views, and initial portal RBAC user accounts exist without overwriting or fabricating market/KYC data.*
 
 ### C. Connect via SQLite CLI
 ```bash
@@ -87,4 +87,4 @@ If you are setting up the project on another computer or maintaining external ba
 | **`PAN_PAIR_GUJRAFFIA.xlsx`** | Project root (`/`) | 222 KB | Bilateral matched trade logs. Used by `scripts/ingest_pan_pairs.py`. |
 | **`PAN_PAIR_SKMEGGPROD.xlsx`** | Project root (`/`) | 325 KB | Bilateral matched trade logs. Used by `scripts/ingest_pan_pairs.py`. |
 
-> **Fresh Machine Setup Without DB**: If you don't have `surveillance.db` on a new PC, run `python3 -m backend.db.seed` to instantly generate an operational database with 15 scrips and 500 KYC clients for development.
+> **Fresh Machine Setup Without DB**: Run `python3 -m backend.db.seed` to initialize the empty schema tables, analytical views, and portal RBAC accounts, then execute the exchange ingestion scripts in `scripts/` against the Excel feeds.

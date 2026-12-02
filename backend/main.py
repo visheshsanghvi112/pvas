@@ -23,12 +23,12 @@ from backend.routers.auth import router as auth_router
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """
-    Startup: initialise database schema and seed synthetic data if empty.
+    Startup: initialise database schema and ensure portal user accounts exist.
     Teardown: connection cleanup handled automatically.
     """
     from backend.db.database import init_db, SessionLocal
-    from backend.db.seed import seed_database
-    from backend.db.models import SysUser, DailyMarketEod
+    from backend.db.seed import seed_portal_users
+    from backend.db.models import SysUser
 
     print("[startup] Initialising database schema …")
     init_db()
@@ -36,19 +36,13 @@ async def lifespan(app: FastAPI):
     db = SessionLocal()
     try:
         has_user = db.query(SysUser.id).first() is not None
-        has_eod = db.query(DailyMarketEod.record_id).first() is not None
-        if not has_user or not has_eod:
-            summary = seed_database(db)
-            print(f"[startup] Seed summary: {summary}")
+        if not has_user:
+            seed_portal_users(db)
+            print("[startup] Seeded default portal user accounts.")
         else:
-            print("[startup] Database already seeded and operational.")
+            print("[startup] Database operational with existing users.")
     except Exception as e:
         print(f"[startup] Database initialization check: {e}")
-        try:
-            summary = seed_database(db)
-            print(f"[startup] Seed summary: {summary}")
-        except Exception as seed_err:
-            print(f"[startup] Seed error fallback: {seed_err}")
     finally:
         db.close()
 

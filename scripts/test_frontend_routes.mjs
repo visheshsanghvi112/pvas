@@ -44,7 +44,7 @@ async function runTestSuite() {
   await testHttpRoute("/analysis/TDPOWERSYS");
   await testHttpRoute("/analysis/RELIANCE");
   await testHttpRoute("/analysis/QUALITY");
-  await testHttpRoute("/analysis/NOVAENERGY");
+  await testHttpRoute("/analysis/SKMEGGPROD");
   await testHttpRoute("/analyse/SKMEGGPROD", 307); // dynamic redirect test
 
   // ── PHASE 2: Authentication & Token Management ──

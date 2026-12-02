@@ -1,1398 +1,1007 @@
-# Price-Volume Alert Surveillance Framework (PVASF)
-## Master System Architecture, Algorithmic Engine & Technical Manual
+# PVASF Institutional Equity Market Surveillance Platform
 
-**Document Version:** 11.0.0 (Production Master Engineering Blueprint — Code-Verified Single Source of Truth)  
-**Target Systems:** Standardized 15-Table Relational Regulatory Data Warehouse (854,061+ Genuine Records, 158 Columns) | FastAPI Surveillance Engine (26 Endpoints) | Next.js 15 Enterprise Compliance Suite | Teradata MPP Enterprise Scale  
-**Scope:** Complete System Topology, Standardized Relational Data Model (15 Tables across 8 Functional Modules, 854,061+ Physical Records [852,773 immutable market/participant/demat/calendar rows + dynamic append-only compliance audit trail], 2,191 Listed Scrips, 179 Trading Sessions, 19 Dynamic Alert Shortlists on 2025-11-03, 13 Historical Triage Cases), 5 Core Mathematical Anomaly Metrics (with Gaussian & Modified Z-Scores), Active Model Configuration Persistence Engine (`backend/db/model_config.json` with Audit Trail Recovery), Calibrated 5-Parameter Equal Scoring ($w_1\dots w_5 = 20\%$) & Triage Cutoff Threshold ($60.0$), 3 Production-Grade Universal Ingestion Pipelines (`scripts/ingest_market_eod.py`, `scripts/ingest_client_data.py`, and `scripts/ingest_pan_pairs.py`), Ingestion of 5 Canonical Exchange Excel Datasets (`result_part1.xlsx`, `result_part2.xlsx`, `client_data.xlsx`, `PAN_PAIR_GUJRAFFIA.xlsx`, `PAN_PAIR_SKMEGGPROD.xlsx`), Participant Forensic Algorithms & Client 360° Demographics Intelligence, 15-Table Warehouse Physical Schemas (158 Columns with `pairwise_ltp_push_value_logic_2`), 3 Analytical Surveillance Views, Complete 26-Endpoint API Service Reference, Dual Dossier Export Engines (5-Sheet Institutional Excel Workbook & Vector-Accurate A4 PDF), Clean UI/UX Blueprint with Dynamic Risk Tiers & Calibrated Cutoffs, Strict Zero-Mock Data Policy with Clean Empty States for Pending Feeds (Shareholding Patterns & Corporate Actions), Pairwise LTP Push Logic 1 & 2 Storage with Clean Volume-Based UI Concentration, Major Shareholders Registry with Substantial Ownership (≥ 5%) Flags, Macro-Scale P&L Beneficiaries (`Cr`/`L`), Two-Tier Surveillance Toolbar with Scrip Alphabet Allotment Segmented Control (PVASF §2 & §5), Sticky Scrip Column, Clean Date Navigation, RBAC Security & Sliding-Window Rate Limiting, Multi-Stage Automated Verification Suites (`tests/test_surveillance_e2e.py` [22 passing tests with sandbox database isolation via `tests/conftest.py`], `scripts/cross_verify_data_parity.py`, `scripts/test_frontend_api.mjs` [14 passing contracts], `scripts/verify_e2e.mjs`, and `scripts/test_frontend_routes.mjs`), Archival Database Hygiene (`archive/database_backups/`), and Teradata Enterprise Data Warehouse Transition Architecture.  
-**Physical Schema References:** [`surveillance_schema.sql`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/surveillance_schema.sql) | [`backend/db/schema.sql`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/db/schema.sql)  
-**Data Specifications & Audits:** [`DATA_REQUEST_SPEC.md`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/DATA_REQUEST_SPEC.md) | [`DATA_FEED_MAPPING_AUDIT.md`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/DATA_FEED_MAPPING_AUDIT.md) | [`DATASET_OVERVIEW.md`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/DATASET_OVERVIEW.md)
+## Complete System Architecture, Algorithmic Specification, Data Warehouse & Engineering Reference Guide
+
+**Document Classification:** Technical Architecture & Operations Reference  
+**Codebase Version:** Backend FastAPI `2.5.0` | Frontend `pvasf-surveillance-dashboard` `0.1.0` (`v12.0.0` Documentation Release)  
+**Target Environment:** Mac/Linux Local Development & Enterprise RDBMS / Teradata Vantage MPP Migration Ready  
+**Workspace Root:** `/Users/vishesh/Downloads/UI_PVASF copy`  
+**Audit Method:** Full line-by-line inspection across every executable `.py`, `.ts`, `.tsx`, `.mjs`, `.sql`, and `.json` file plus live read-only SQLite catalog inspection
 
 ---
 
 ## Table of Contents
+
 1. [Executive Summary & Regulatory Scope](#1-executive-summary--regulatory-scope)
-2. [Top-Level Architecture & Layered Boundary Pattern](#2-top-level-architecture--layered-boundary-pattern)
-   - 2.1 [Standardized Relational Data Model (RDM) across 8 Functional Modules](#21-standardized-relational-data-model-rdm-across-8-functional-modules)
-   - 2.2 [Market Calendar Service & Authoritative Trading Session Decoupling](#22-market-calendar-service--authoritative-trading-session-decoupling)
-   - 2.3 [Authoritative Pre-Consolidated Market Pricing & Feed Architecture](#23-authoritative-pre-consolidated-market-pricing--feed-architecture)
-3. [Exhaustive File-by-File Code & Module Directory](#3-exhaustive-file-by-file-code--module-directory)
-   - 3.1 [Project Root Specifications, Test Suites & Core Scripts](#31-project-root-specifications-test-suites--core-scripts)
-   - 3.2 [Next.js 15 Application Routing Layer (`app/`)](#32-nextjs-15-application-routing-layer-app)
-   - 3.3 [UI Component Library (`components/`)](#33-ui-component-library-components)
-   - 3.4 [Client Library & State Management (`lib/`)](#34-client-library--state-management-lib)
-   - 3.5 [FastAPI Backend Architecture (`backend/`)](#35-fastapi-backend-architecture-backend)
-4. [EOD Data Processing & Transformation Pipeline](#4-eod-data-processing--transformation-pipeline)
-   - 4.1 [Production-Grade Universal Market EOD Ingestion Pipeline (`scripts/ingest_market_eod.py`)](#41-production-grade-universal-market-eod-ingestion-pipeline-scriptsingest_market_eodpy)
-   - 4.2 [High-Performance Participant Ingestion Pipeline (`scripts/ingest_client_data.py`)](#42-high-performance-participant-ingestion-pipeline-scriptsingest_client_datapy)
-   - 4.3 [Bilateral Matched Pair Ingestion Pipeline (`scripts/ingest_pan_pairs.py`)](#43-bilateral-matched-pair-ingestion-pipeline-scriptsingest_pan_pairspy)
-5. [PVASF Core Surveillance Engine & Scoring Algorithms](#5-pvasf-core-surveillance-engine--scoring-algorithms)
-   - 5.1 [Active Calibrated Configuration (Audit Log #108 Aligned)](#51-active-calibrated-configuration-audit-log-108-aligned)
-   - 5.2 [Model Configuration Persistence & Recovery Engine (`model_config.json`)](#52-model-configuration-persistence--recovery-engine-model_configjson)
-6. [Participant Conduct Audit, Forensic Intelligence & Client 360°](#6-participant-conduct-audit-forensic-intelligence--client-360)
-7. [Complete 15-Table Database Schema & Physical Data Dictionary](#7-complete-15-table-database-schema--physical-data-dictionary)
-   - 7.1 [Master Table Inventory & Module Alignment (15 Tables, 158 Columns)](#71-master-table-inventory--module-alignment-15-tables-158-columns)
-   - 7.2 [Detailed Physical Table Specifications (All 15 Relational Tables)](#72-detailed-physical-table-specifications-all-15-relational-tables)
-   - 7.3 [Analytical Surveillance Views (3 Production SQL Views)](#73-analytical-surveillance-views-3-production-sql-views)
-8. [End-to-End System Data Lineage](#8-end-to-end-system-data-lineage)
-   - 8.1 [Offline Data Storage & External Backup Manifest (What to Keep / Download)](#81-offline-data-storage--external-backup-manifest-what-to-keep--download)
-9. [UI/UX Blueprint, Navigation & Component Architecture](#9-uiux-blueprint-navigation--component-architecture)
-   - 9.1 [Design System & Visual Standards](#91-design-system--visual-standards)
-   - 9.2 [Page Routes & Workflow Matrix](#92-page-routes--workflow-matrix)
-   - 9.3 [Institutional Dossier Export Architecture (Excel & PDF Engines)](#93-institutional-dossier-export-architecture-excel--pdf-engines)
-   - 9.4 [Decommissioned Legacy Artifacts & Clean Interface Directives](#94-decommissioned-legacy-artifacts--clean-interface-directives)
-10. [API Service Reference Matrix (26 Endpoints)](#10-api-service-reference-matrix-26-endpoints)
-11. [Role-Based Access Control (RBAC) & Security Architecture](#11-role-based-access-control-rbac--security-architecture)
-   - 11.1 [Operational RBAC Permissions Matrix](#111-operational-rbac-permissions-matrix)
-12. [Engineering Audit, Live Verification & Scaling Architecture](#12-engineering-audit-live-verification--scaling-architecture)
-   - 12.1 [Live Physical Warehouse Scale Audit (854,061+ Genuine Records)](#121-live-physical-warehouse-scale-audit-854061-genuine-records)
-   - 12.2 [Automated Multi-Pass Test Suites](#122-automated-multi-pass-test-suites)
-   - 12.3 [Teradata Enterprise Data Warehouse Scaling Architecture](#123-teradata-enterprise-data-warehouse-scaling-architecture)
+   - [1.1 Surveillance Scope & Architectural Boundaries](#11-surveillance-scope--architectural-boundaries)
+   - [1.2 Live Physical Warehouse & Engine Baseline Snapshot](#12-live-physical-warehouse--engine-baseline-snapshot)
+   - [1.3 Zero-Mock Data Policy & Dormant Feed Accounting](#13-zero-mock-data-policy--dormant-feed-accounting)
+2. [Top-Level System Architecture & Runtime Data Flow](#2-top-level-system-architecture--runtime-data-flow)
+   - [2.1 Modular Relational Domain Architecture & Dialect Portability](#21-modular-relational-domain-architecture--dialect-portability)
+   - [2.2 Network Topology, Ports & Security Headers](#22-network-topology-ports--security-headers)
+   - [2.3 Market Calendar Contract vs. Session Storage](#23-market-calendar-contract-vs-session-storage)
+   - [2.4 Pre-Consolidated Pricing, In-Memory LRU Cache & Background Pre-Warming](#24-pre-consolidated-pricing-in-memory-lru-cache--background-pre-warming)
+3. [Complete File-by-File Codebase Inventory](#3-complete-file-by-file-codebase-inventory)
+   - [3.1 Root Workspace & Build Configuration Files](#31-root-workspace--build-configuration-files)
+   - [3.2 Ingestion, Packaging & Verification Scripts (`scripts/`) and Tests (`tests/`)](#32-ingestion-packaging--verification-scripts-scripts-and-tests-tests)
+   - [3.3 Next.js App Router Pages (`app/`)](#33-nextjs-app-router-pages-app)
+   - [3.4 Investigation & Dashboard Components (`components/`)](#34-investigation--dashboard-components-components)
+   - [3.5 Frontend Client State, API Proxy & Metric Dictionary (`lib/`)](#35-frontend-client-state-api-proxy--metric-dictionary-lib)
+   - [3.6 FastAPI Backend Tiers (`backend/`)](#36-fastapi-backend-tiers-backend)
+4. [ETL Ingestion Pipelines & Zero-Dummy Data Hygiene](#4-etl-ingestion-pipelines--zero-dummy-data-hygiene)
+   - [4.1 Universal Market EOD & Baseline Ingestion (`scripts/ingest_market_eod.py`)](#41-universal-market-eod--baseline-ingestion-scriptsingest_market_eodpy)
+   - [4.2 Participant Execution & PAN Classification (`scripts/ingest_client_data.py`)](#42-participant-execution--pan-classification-scriptsingest_client_datapy)
+   - [4.3 Bilateral Matched Trade Pairs (`scripts/ingest_pan_pairs.py`)](#43-bilateral-matched-trade-pairs-scriptsingest_pan_pairspy)
+   - [4.4 Exchange Sample & Production Packaging (`scripts/generate_sample_data_package.py`)](#44-exchange-sample--production-packaging-scriptsgenerate_sample_data_packagepy)
+5. [Core PVASF Surveillance Engine & Scoring Model](#5-core-pvasf-surveillance-engine--scoring-model)
+   - [5.1 Exact Mathematical Formulations & 5-Parameter Thresholds](#51-exact-mathematical-formulations--5-parameter-thresholds)
+   - [5.2 Dilution Normalization, Empirical Circuit Bands & Gaussian/MAD Outliers](#52-dilution-normalization-empirical-circuit-bands--gaussianmad-outliers)
+   - [5.3 Composite Score, Dynamic Risk Tiering & Active Calibration (`model_config.json`)](#53-composite-score-dynamic-risk-tiering--active-calibration-model_configjson)
+   - [5.4 Three-Tier Configuration Recovery & Standalone CLI Pipeline](#54-three-tier-configuration-recovery--standalone-cli-pipeline)
+6. [Participant Forensics, Graph Loops, Client 360° & Trade Matches](#6-participant-forensics-graph-loops-client-360--trade-matches)
+   - [6.1 Six-Pillar Participant Conduct Forensics (`analyze_participants` & `get_scrip_participants`)](#61-six-pillar-participant-conduct-forensics-analyze_participants--get_scrip_participants)
+   - [6.2 Client 360° Identity & Depository Resolution (`ClientService`)](#62-client-360-identity--depository-resolution-clientservice)
+   - [6.3 Bilateral Trade Match Analytics (`TradeMatchesRepository`)](#63-bilateral-trade-match-analytics-tradematchesrepository)
+7. [Complete 15-Table Relational Schema & Live Warehouse Data Dictionary](#7-complete-15-table-relational-schema--live-warehouse-data-dictionary)
+   - [7.1 Master 15-Table Inventory & Verified Warehouse Metrics](#71-master-15-table-inventory--verified-warehouse-metrics)
+   - [7.2 Column-by-Column Physical Schema Specifications (All 15 Tables, 158 Columns)](#72-column-by-column-physical-schema-specifications-all-15-tables-158-columns)
+   - [7.3 SQLite Catalog Index Inventory (23 Custom Indexes)](#73-sqlite-catalog-index-inventory-23-custom-indexes)
+   - [7.4 Analytical Surveillance SQL Views (3 Views)](#74-analytical-surveillance-sql-views-3-views)
+8. [End-to-End Data Lineage & Physical Storage Footprint](#8-end-to-end-data-lineage--physical-storage-footprint)
+9. [Frontend UI Architecture, Visualizations & Dual Dossier Exports](#9-frontend-ui-architecture-visualizations--dual-dossier-exports)
+   - [9.1 Styling, Print Engine & Typography Contract](#91-styling-print-engine--typography-contract)
+   - [9.2 Application Shell & Page Route Workflows](#92-application-shell--page-route-workflows)
+   - [9.3 Dashboard & Investigation Visualization Specifications](#93-dashboard--investigation-visualization-specifications)
+   - [9.4 Dual Institutional Dossier Exports (5-Sheet Excel Workbook & 5-Page Print PDF)](#94-dual-institutional-dossier-exports-5-sheet-excel-workbook--5-page-print-pdf)
+   - [9.5 Clean-Slate SSO UI Refactor & Legacy Component Boundaries](#95-clean-slate-sso-ui-refactor--legacy-component-boundaries)
+10. [Complete 26-Endpoint API Service Reference Matrix](#10-complete-26-endpoint-api-service-reference-matrix)
+11. [Authentication, Clean-Slate SSO, RBAC & Security Controls](#11-authentication-clean-slate-sso-rbac--security-controls)
+12. [Verification Suite Inventory, Known Divergences & Teradata Offload Blueprint](#12-verification-suite-inventory-known-divergences--teradata-offload-blueprint)
+    - [12.1 Automated Pytest, Parity, Node E2E & Static Verification Suites](#121-automated-pytest-parity-node-e2e--static-verification-suites)
+    - [12.2 Code-Verified Cross-Layer Divergences & Technical Debt](#122-code-verified-cross-layer-divergences--technical-debt)
+    - [12.3 Teradata Vantage MPP & Ingestion Pre-Computation Alignment Blueprint](#123-teradata-vantage-mpp--ingestion-pre-computation-alignment-blueprint)
 
 ---
 
 ## 1. Executive Summary & Regulatory Scope
 
-The **Price-Volume Alert Surveillance Framework (PVASF)** is an institutional-grade market conduct platform engineered to detect artificial price inflation, liquidity pump-and-dump schemes, and coordinated trading rings across exchange-listed securities.
+The **Price-Volume Alert Surveillance Framework (PVASF)** is a full-stack equity market abuse detection, triage, and forensic investigation workbench inspired by SEBI / exchange surveillance workflows. It pairs an **in-process vectorized analytics engine** ([`pv_alert_surveillance.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/pv_alert_surveillance.py)) and a **FastAPI REST backend** ([`backend/main.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/main.py)) backed by a **15-table relational warehouse** ([`backend/db/surveillance.db`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/db/surveillance.db)) with a **Next.js 15 App Router workspace** ([`app/page.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/app/page.tsx)).
 
-The framework continuously reconciles a **180-trading-day historical baseline ($T-180$)** against a **15-trading-day active analysis window ($t-15$ to $t$)**, computing 5 mathematical anomaly metrics to triage high-risk securities for forensic investigation.
+### 1.1 Surveillance Scope & Architectural Boundaries
 
-### 1.1 Scope Boundary (Artificial Price Inflation Focus)
-The platform evaluates right-tail statistical metrics:
-- **Price Rise %** (Gain relative to $T-180$ baseline closing price)
-- **Price Z-Score** ($Z \ge 1.645\sigma$, 95th percentile anomaly)
-- **Volume Z-Score** ($Z \ge 1.645\sigma$, 95th percentile anomaly)
-- **Upper Circuit Band Persistence** ($\ge 90\%$ of dynamic daily price band ceiling)
-- **180-Day New High Breakout Frequency** (Count of rolling peak breakout sessions where $\text{High}_t > \text{rolling 180D peak}$)
+1. **Multi-Metric EOD Statistical Triage (`window_days = 15`, `lookback_days = 180`)**:
+   Every listed scrip with at least `window_days + 5` (`20`) trading sessions is scored across five statistical dimensions — **Price Rise %**, **15D Mean Return Z-Score**, **15D Mean Volume Z-Score**, **Upper Circuit Persistence (>= 90% of daily band)**, and **Strict 180-Day High Breakouts** — mapped to discrete `{0, 1, 3, 5}` point tiers and weighted into a `0.00–100.00` composite score.
+2. **Pre-Consolidated Exchange Feed Design**:
+   Upstream exchange feeds (`result_part1.xlsx`, `result_part2.xlsx`) deliver consolidated daily market records directly into `daily_market_eod`. Although API routes and query helpers still accept `exchange` (`"ALL" | "NSE" | "BSE"`), the runtime engine scores the consolidated OHLCV feed uniformly and sets `venue_trigger = None`.
+3. **Six-Pillar Participant & Counterparty Forensics**:
+   For scrips with loaded trade logs (`participant_daily_trades`) and bilateral matches (`counterparty_trade_pairs`), the backend executes real-time window slicing (`as_of_date` and `window_days`) to rank Gross Positive/Negative LTP contributors, compute net LTP & scrip price-movement shares, compute market volume share using gross two-legged turnover (`2 * total_exchange_vol`), extract top bilateral counterparty pairs, compute **Trade Reversal Ratios (RTR)**, detect directed circular trading cycles of length **3 to 5** (`A -> B -> C -> A`), and compute closed-trade realized P&L (`min(Buy, Sell) * (AvgSell - AvgBuy)`).
+4. **Dual Regulatory Dossier Generation**:
+   Generates a dynamically formulated **5-sheet `.xlsx` workbook** ([`backend/services/excel_exporter.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/services/excel_exporter.py)) streamed from FastAPI and a **5-page vector-accurate A4 Print PDF dossier** ([`components/investigation/surveillance-dossier-pdf.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/investigation/surveillance-dossier-pdf.tsx)) inside the browser.
 
----
+### 1.2 Live Physical Warehouse & Engine Baseline Snapshot
 
-## 2. Top-Level Architecture & Layered Boundary Pattern
+Live inspection of [`backend/db/surveillance.db`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/db/surveillance.db) (`151M`, SQLite WAL mode, `PRAGMA integrity_check = ok`, `PRAGMA foreign_key_check = []`) and direct execution of `EODSurveillanceService` yielded the exact baseline below:
 
-The platform enforces a **Strictly Layered Boundary Pattern**. Database schemas, raw warehouse surrogate keys, and ORM models are isolated behind repository interfaces. Domain services operate exclusively on typed domain entities, ensuring seamless migration between local development (SQLite) and enterprise data warehouses (Relational Warehouse / PostgreSQL) with zero code refactoring across APIs or frontend components.
+- **Warehouse Scale:** **792,646 physical rows** across **15 tables (158 total columns)**, **23 custom indexes**, and **3 analytical SQL views**.
+- **Market EOD Universe (`daily_market_eod`):** **333,974 rows**, **2,191 distinct symbols**, **179 trading sessions** from `2025-02-11` through `2025-11-03`.
+- **Latest Observation Session (`2025-11-03`, `window_days = 15`, equal `20.0%` weights, `threshold = 60.0`):**
+  - **2,148 scrips evaluated** (scrips with `>= 20` sessions up to `2025-11-03`).
+  - **Risk Distribution:** **20 High Risk** (`score >= 60.0`), **66 Medium Risk** (`36.0 <= score < 60.0`), **2,062 Low Risk** (`score < 36.0`).
+  - **All 20 Watchlist Shortlisted Scrips (`2025-11-03`, matching all 20 rows in `surveillance_alert_cases`):**
+    `BINANIIND (76.0)`, `HYBRIDFIN (76.0)`, `INFOMEDIA (76.0)`, `LOTUSEYE (72.0)`, `SKMEGGPROD (72.0)`, `STALLION (72.0)`, `GUJRAFFIA (68.0)`, `KAUSHALYA (68.0)`, `RELIABLE (68.0)`, `TAKE (68.0)`, `BHAGYANGR (64.0)`, `ORTINGLOBE (64.0)`, `TDPOWERSYS (64.0)`, `ATLANTAA (60.0)`, `IZMO (60.0)`, `MASKINVEST (60.0)`, `NACLIND (60.0)`, `OCCL (60.0)`, `SOMATEX (60.0)`, `VIJIFIN (60.0)`.
+  - **Spot-Verified Reference Calculations (`2025-11-03`):**
+    - `BINANIIND`: `score=76.0`, `price_rise_pct=81.25`, `price_z=3.11`, `volume_z=3.24`, `band_hit_days=8`, `new_high_days=5`, `43` sessions.
+    - `SKMEGGPROD`: `score=72.0`, `price_rise_pct=127.08`, `price_z=7.45`, `volume_z=3.75`, `band_hit_days=1`, `new_high_days=10`, `84` sessions; `1,770` participant trade rows, `10` RTR reversal pairs, `10` circular loops, `5` top counterparty pairs, `5` closed-trade profit makers.
+    - `GUJRAFFIA`: `score=68.0`, `price_rise_pct=84.6`, `price_z=5.7`, `volume_z=5.25`, `band_hit_days=5`, `new_high_days=5`, `74` sessions; `1,235` participant trade rows, `10` reversal pairs, `10` circular loops, `5` counterparty pairs, `5` profit makers.
+    - `TDPOWERSYS`: `score=64.0`, `price_rise_pct=140.61`, `price_z=3.25`, `volume_z=4.14`, `band_hit_days=0`, `new_high_days=5`, `179` sessions; `55,893` participant trade rows (`2025-10-14`..`2025-11-03`), `0` pairs/reversals/loops (no bilateral pair feed loaded for `TDPOWERSYS`), `5` profit makers.
+    - `OCCL`: `score=60.0`, `price_rise_pct=69.02`, `price_z=4.69`, `volume_z=11.21`, `band_hit_days=4`, `new_high_days=5`, `80` sessions (`0` participant trade rows); on earlier session `2025-06-11`: `price_rise_pct=69.02 (1)`, `price_z=4.69 (5)`, `volume_z=11.21 (5)`, `band_hit_days=4 (1)`, `new_high_days=5 (3)`, `final_score=60.0` (verified in [`tests/test_surveillance_e2e.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/tests/test_surveillance_e2e.py)).
 
-```
-┌──────────────────────────────────────────────────────────────────────────────────────────┐
-│                             NEXT.JS 15 SURVEILLANCE FRONTEND                             │
-│       (App Router | Tailwind CSS | Recharts | React Query | Institutional Glassmorphism)  │
-└─────────────────────────────────────────────┬────────────────────────────────────────────┘
-                                              │ REST / HTTPS (JSON Payloads + Bearer Token)
-┌─────────────────────────────────────────────▼────────────────────────────────────────────┐
-│                                FASTAPI SURVEILLANCE ENGINE                               │
-│  ┌────────────────────────────────────────────────────────────────────────────────────┐  │
-│  │ API ROUTER LAYER (Request Validation, Pydantic v2 Serialization, RBAC Auth)        │  │
-│  │ [/api/v1/surveillance/* | /api/v1/trades/* | /api/v1/clients/* | /api/v1/auth/*]   │  │
-│  └──────────────────────────────────────────┬─────────────────────────────────────────┘  │
-│                                             │ Calls Domain Services                      │
-│  ┌──────────────────────────────────────────▼─────────────────────────────────────────┐  │
-│  │ DOMAIN SERVICE LAYER                                                               │  │
-│  │  - EODSurveillanceService (PVASF Scoring Engine, Baselines, Major Shareholders)    │  │
-│  │  - ExcelExporter (Multi-Sheet Institutional Excel Dossier Generator .xlsx)         │  │
-│  │  - TradeMatchesService (Aggregated Trade Reconstructions, Wash Trades, Algos)      │  │
-│  │  - ClientService (Client 360° Identity Resolution, KYC Demographics & Demat Links)│  │
-│  │  - MarketCalendarService (Authoritative Session Verification & Holiday Fallback)   │  │
-│  │  - AuthService (PBKDF2 Password Hashing, JWT Tokens, System Audit Trail)           │  │
-│  └──────────────────────────────────────────┬─────────────────────────────────────────┘  │
-│                                             │ Interacts via Repository Interfaces        │
-│  ┌──────────────────────────────────────────▼─────────────────────────────────────────┐  │
-│  │ REPOSITORY LAYER                                                                   │  │
-│  │  - ClientIdentityRepo (Exchange Client Entity Lookup & KYC Profile)                │  │
-│  │  - ClientDematRepo (Depository Demat Accounts, POA & Joint Holders Lookup)         │  │
-│  │  - TradeMatchesRepository (Matched Turnover, Reversals & Wash Trade Filters)       │  │
-│  └──────────────────────────────────────────┬─────────────────────────────────────────┘  │
-└─────────────────────────────────────────────┼────────────────────────────────────────────┘
-                                              │ SQLAlchemy ORM / Connection Pool
-┌─────────────────────────────────────────────▼────────────────────────────────────────────┐
-│                           15-TABLE REGULATORY DATA WAREHOUSE                             │
-│   [ 8 Functional Modules | Master DDL: backend/db/schema.sql & surveillance_schema.sql ] │
-│   [ Production/Local DB: backend/db/surveillance.db (854,061+ Genuine Records, 15 Tables, 158 Cols) | Scale: Teradata MPP ]│
-└──────────────────────────────────────────────────────────────────────────────────────────┘
-```
+### 1.3 Zero-Mock Data Policy & Dormant Feed Accounting
 
-### 2.1 Standardized Relational Data Model (RDM) across 8 Functional Modules
-To ensure rapid operational readiness and eliminate semantic impedance mismatch, the PVASF data layer deliberately employs a **Standardized Relational Data Model** mapped directly to the institutional regulatory data warehouse across 8 functional modules:
+Every synthetic fixture, fabricated demat account, placeholder city (`MUMBAI`), fabricated trade execution count (`qty // 250`), dummy ticker (`ALPHATECH`, `NOVAENERGY`, `ORBITCEM`, `ZENITHBIO`, blue-chip placeholders), and fallback dummy participant generator has been stripped from ingestion pipelines and runtime services. Five relational tables intentionally hold **0 rows** until corresponding exchange/depository feeds arrive, and columns absent in raw feeds (`delivery_quantity` `0 / 333,974`, `buy_trade_count = 0`, `sell_trade_count = 0`, `algo_execution_flag = 0`) remain `NULL`/`0` rather than being synthesized:
 
-1. **Zero Semantic Impedance Mismatch During Sourcing**:
-   By directly mirroring the enterprise warehouse entities (`daily_market_eod`, `participant_daily_trades`, `counterparty_trade_pairs`, `client_identity_master`, `client_demat_accounts`), the framework eliminates artificial schema translations. Upstream Data Engineers and DBAs immediately recognize their production table definitions, column names (`close_price`, `gross_positive_ltp_value`, `client_pan`), and primary/foreign keys without needing to decipher custom application aliases.
-2. **Local Prototype as an Executable Data Contract**:
-   The local SQLite database (`backend/db/surveillance.db`), master DDL script (`surveillance_schema.sql`), and schema specification (`backend/db/schema.sql`) serve as a **live, fully populated executable specification** (15 tables, 158 columns, 854,061+ genuine physical records across 2,191 scrips and 179 trading sessions [852,773 immutable market/participant/demat rows + 1,304+ dynamic append-only audit trail records]). When communicating with the data warehouse team, this schema acts as an exact physical contract defining the precise column grain, mathematical inputs, and cardinality required by the surveillance engine.
-3. **Decoupled Application Boundary via Services & DTOs**:
-   While the database models adhere 1:1 to institutional surveillance data nomenclature, the application routers and Next.js frontend interact strictly with sanitized Pydantic DTOs and REST contracts (`close_price`, `net_ltp_push`, `client_pan`). If the Relational Warehouse team provides data via materialized views (`v_daily_surveillance_summary`) or staging tables, only the internal SQLAlchemy ORM mapping in `backend/db/models.py` requires adjustment—the entire frontend and surveillance mathematical algorithms remain completely untouched.
-4. **Seamless Relational Warehouse Production Dialect Switch**:
-   The database engine (`backend/db/database.py`) is engineered to transition from SQLite to an enterprise Relational Warehouse (e.g. PostgreSQL) by setting a single environment variable:
-   ```bash
-   export DATABASE_URL="postgresql://surv_app:prod_credentials@warehouse_host:5432/SURV_DB"
-   ```
-
-### 2.2 Market Calendar Service & Authoritative Trading Session Decoupling
-Market session status is decoupled from data presence through the **Authoritative Market Calendar Contract** (`backend/services/market_calendar_service.py` backed by `backend/data/market_calendar.json` and `trading_session_calendar` table):
-- **No False Holiday Assumptions**: The system never infers that missing data indicates a market holiday. It queries the authoritative calendar to verify whether a date was an official trading session, weekend, or exchange holiday.
-- **Client-Side Auto-Correction & Toast Notifications**: If an investigator selects a non-trading date (e.g. weekend or exchange holiday), the UI automatically detects the session status, seamlessly falls back to the most recent active trading date, and fires an institutional Toast notification informing the user of the auto-adjustment.
-
-### 2.3 Authoritative Pre-Consolidated Market Pricing & Feed Architecture
-- **Upstream Pre-Consolidated Market Pricing**: In accordance with enterprise data architecture directives, the market data feed delivered into `daily_market_eod` is **already pre-consolidated** at the warehouse source across all canonical trading venues (NSE + BSE). The closing price, OHLC bounds, volume, and turnover reflect authoritative market-wide consolidated figures directly.
-- **Zero In-Engine Consolidation Overhead**: The surveillance engine consumes these pre-consolidated records directly without requiring complex cross-exchange VWAP reconciliations, multi-feed joining, or custom exchange blending logic.
-- **Elimination of Artificial Scope Toggles**: Redundant and simulated single-venue toggle controls (`Consolidated (Avg) | NSE | BSE`) have been completely decoupled and removed from user-facing screens and URL parameters. The entire dashboard and analysis workspace present canonical, authoritative market data directly, keeping the interface uncluttered and mathematically consistent.
+| Empty / Partial Entity                            | Current Live State           | Upstream Exchange / Depository Feed Required                        |
+| :------------------------------------------------ | :--------------------------- | :------------------------------------------------------------------ |
+| `client_demat_accounts`                           | `0 rows`                     | NSDL / CDSL Depository Beneficiary Owner (BO) account & POA master  |
+| `shareholding_summary`                            | `0 rows`                     | Exchange Quarterly Shareholding Pattern filing (XLS/XBRL)           |
+| `large_shareholders_registry`                     | `0 rows`                     | Exchange >= 1% Public & Promoter Shareholder Registry               |
+| `corporate_events_feed`                           | `0 rows`                     | Exchange Corporate Announcements & Capital Actions feed             |
+| `price_dilution_factors`                          | `0 rows`                     | Corporate Action Price Dilution / Split / Bonus multiplier schedule |
+| `broker_daily_summary`                            | `0 rows`                     | Exchange Trading Member Daily Volume & Wash Summary                 |
+| `daily_market_eod.delivery_quantity`              | `NULL` (`0 / 333,974`)       | Exchange Daily Delivery / Deliverable Volume column (`DELIV_QTY`)   |
+| `participant_daily_trades.{buy,sell}_trade_count` | `0` across all `58,898` rows | Granular participant order/trade count feed                         |
 
 ---
 
-## 3. Exhaustive File-by-File Code & Module Directory
+## 2. Top-Level System Architecture & Runtime Data Flow
 
-Every file in the repository has been inspected code-by-code and verified against the live filesystem:
+```
+  [ EXCHANGE FEEDS (.xlsx/.csv/.parquet) ]         [ CLIENT / BROWSER (Next.js 15 :3000) ]
+    - result_part1.xlsx, result_part2.xlsx           - Dashboard (/), Investigation (/analysis/[sym])
+    - client_data.xlsx                               - History (/history), Settings (/settings)
+    - PAN_PAIR_GUJRAFFIA.xlsx, PAN_PAIR_SKMEGGPROD   - app/analyse/[symbol] -> redirect -> /analysis/[sym]
+                     │                                                │
+                     ▼                                                ▼  (/api/* Next.js rewrite)
+  [ OFFLINE ETL PIPELINES (scripts/*.py) ]         [ MIDDLEWARE + SECURITY HEADERS (middleware.ts) ]
+    - ingest_market_eod.py     (-> EOD + baselines)                   │
+    - ingest_client_data.py    (-> KYC + trades)                      ▼
+    - ingest_pan_pairs.py      (-> bilateral pairs)  [ FASTAPI GATEWAY (backend/main.py :8005) ]
+                     │                               - CORSMiddleware + add_security_headers
+                     └───────────────┬───────────────- Routers: surveillance, trade_matches, clients, auth
+                                     ▼                                │
+                    [ SQLALCHEMY ORM + SQLITE DB ]                    ▼
+                    - backend/db/surveillance.db     [ DOMAIN SERVICES (backend/services/*) ]
+                    - 15 tables, 23 indexes, 3 views - EODSurveillanceService (in-memory current_df,
+                    - model_config.json (weights)      current_trades_df, current_pairs_df, OrderedDict<=64)
+                                                     - ExcelDossierExporter (5-sheet .xlsx)
+                                                     - AuthService, ClientService, TradeMatchesService
+                                                                      │
+                                                                      ▼
+                                                     [ CORE ENGINE (pv_alert_surveillance.py) ]
+                                                     - SurveillanceEngine (vectorized Pandas/NumPy)
+                                                     - 5 PVASF parameters + DFS circular loops (3-5 hops)
+```
 
-### 3.1 Project Root Specifications, Test Suites & Core Scripts
-- [`surveillance_schema.sql`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/surveillance_schema.sql): Master ANSI SQL DDL defining all 15 tables, indexes, and full pre-populated seed data for SQLite, PostgreSQL, and ANSI SQL compliance.
-- [`archive/sql/surveillance_insert.sql`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/archive/sql/surveillance_insert.sql): Standalone pre-populated seed data script with 11,000+ operational records across all 15 tables (relocated to `archive/sql/`).
-- [`SYSTEM_ARCHITECTURE_GUIDE.md`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/SYSTEM_ARCHITECTURE_GUIDE.md): Master technical manual and architectural blueprint (Version 11.0.0, 854,061+ genuine records, 158 columns, 3 ingestion pipelines).
-- [`README.md`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/README.md): Primary system documentation, quick-start guide, operational procedures, and architectural overview.
-- [`DATA_REQUEST_SPEC.md`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/DATA_REQUEST_SPEC.md): Module-by-module data contract and sanitized warehouse extraction specification for upstream data engineering teams.
-- [`DATA_FEED_MAPPING_AUDIT.md`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/DATA_FEED_MAPPING_AUDIT.md): Comprehensive audit catalog and field-level physical mapping matrix documenting the transformation from the 5 upstream Excel datasets to the 15 warehouse relational tables.
-- [`DATASET_OVERVIEW.md`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/DATASET_OVERVIEW.md): Authoritative dataset overview detailing source files, record counts (399,572 cumulative source rows across 5 files), schema layouts, and data integrity guarantees.
-- [`PVASF_CORE_SPEC.md`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/PVASF_CORE_SPEC.md): Mathematical anomaly engine formulas, scoring rules, and baseline distribution specifications.
-- [`agent_reference/BUSINESS_FUNCTIONAL_DATA_REQUIREMENTS.md`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/agent_reference/BUSINESS_FUNCTIONAL_DATA_REQUIREMENTS.md): Business requirements mapping regulatory surveillance rules to functional data requirements.
-- [`FUTURE_SCOPE.md`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/FUTURE_SCOPE.md): Strategic roadmap covering ML scoring enhancements, real-time tick streaming, and cross-market surveillance.
-- [`scripts/ingest_market_eod.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/scripts/ingest_market_eod.py): Universal production-grade market EOD data ingestion pipeline supporting `.xlsx`, `.csv`, `.parquet`, `.feather`, non-destructive SQLite UPSERT (`ON CONFLICT(symbol, trade_date) DO UPDATE`), multi-level pandas index flattening (`droplevel(0)`), trading session calendar auto-registration, and batch verification (333,974 records ingested from `result_part1.xlsx` and `result_part2.xlsx`).
-- [`scripts/ingest_client_data.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/scripts/ingest_client_data.py): High-performance client trade execution ingestion pipeline ingesting 58,898 genuine records from `client_data.xlsx` across 3 active scrips (`TDPOWERSYS`, `SKMEGGPROD`, `GUJRAFFIA`), populating `participant_daily_trades`, mapping client PANs, resolving trading member IDs, buy/sell quantities, turnover, and gross LTP impact.
-- [`scripts/ingest_pan_pairs.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/scripts/ingest_pan_pairs.py): Bilateral matched pair ingestion pipeline ingesting 6,700 genuine trade pairings from `PAN_PAIR_GUJRAFFIA.xlsx` (2,713 pairs) and `PAN_PAIR_SKMEGGPROD.xlsx` (3,987 pairs), populating `counterparty_trade_pairs`, computing pairwise matched volume, turnover, and storing both Logic 1 and Logic 2 pairwise LTP push values.
-- [`scripts/cross_verify_data_parity.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/scripts/cross_verify_data_parity.py): Standalone parity audit script verifying complete mathematical and row-count parity between raw SQLite warehouse tables and backend API payloads.
-- [`scripts/generate_sample_data_package.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/scripts/generate_sample_data_package.py): Database export tool querying `backend/db/surveillance.db` directly to generate clean, verified 13-sheet sample Excel packages (`PVASF_Sample_Data_Package.xlsx`, `PVASF_Production_Full_Data.xlsx`, and `PVASF_Sample_Data_Package.zip`) and 13 CSV feeds in `PVASF_Sample_Data_Package/sample_data_feeds/`.
-- [`PVASF_Sample_Data_Package/`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/PVASF_Sample_Data_Package): Standardized deliverables directory containing 13 CSV data feeds, data request specification, sample schema, and comprehensive multi-sheet Excel workbook.
-- [`PVASF_Production_Full_Data.xlsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/PVASF_Production_Full_Data.xlsx): Complete production workbook export containing full physical table snapshots generated directly from `backend/db/surveillance.db`.
-- [`scripts/verify_e2e.mjs`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/scripts/verify_e2e.mjs): Complete automated Node.js ES-module end-to-end verification suite testing backend health, date catalog, JWT authentication, watchlist retrieval, scrip detail, participant forensics, Excel export binary streaming, and frontend route rendering.
-- [`scripts/test_frontend_routes.mjs`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/scripts/test_frontend_routes.mjs): Automated headless route integration suite validating Next.js frontend pages (`/`, `/analysis/TATAMOTORS`, `/history`, `/settings`) with HTTP 200 checks, HTML integrity, and asset checks.
-- [`scripts/test_frontend_api.mjs`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/scripts/test_frontend_api.mjs): Automated frontend API integration verification script testing JWT auth, watchlist queries, scrip details, and participant lookups (14/14 contracts verified).
-- [`tests/conftest.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/tests/conftest.py): Master Pytest fixture suite managing test database isolation by snapshotting the production database into `pvasf_test_surveillance_isolated.db` using SQLite's native `sqlite3.backup` API, ensuring hermetic test isolation and zero state pollution on `surveillance.db`.
-- [`tests/test_surveillance_e2e.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/tests/test_surveillance_e2e.py): Comprehensive 22-test automated end-to-end verification suite testing database integrity, foreign keys, 15-table coverage, 3 analytical views, SQLAlchemy 2.0 ORM models, mathematical scoring, OCCL precision and spec adherence, proprietary leak prevention, live FastAPI endpoints, sliding-window rate limiting, and binary Excel streaming (22 passed).
-- [`middleware.ts`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/middleware.ts): Next.js 15 enterprise security middleware enforcing HTTP security headers (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `X-DNS-Prefetch-Control`, `X-XSS-Protection`) and routing guards.
-- [`pv_alert_surveillance.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/pv_alert_surveillance.py): Pure-Python standalone calculation engine implementing `SurveillanceEngine`, `MarketMetricsResult`, `ParticipantAuditResult`, and CLI test runners with zero web dependencies.
-- [`package.json`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/package.json): Next.js 15 application manifest, npm scripts (`dev`, `build`, `start`, `lint`, `test`, `test:e2e`), and frontend dependency definitions (Tailwind CSS, Lucide icons, Recharts, Radix UI).
-- [`next.config.mjs`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/next.config.mjs): Next.js runtime configuration defining enterprise HTTP security headers (CSP, HSTS) and API rewrites routing `/api/v1/:path*` to the FastAPI backend (`http://127.0.0.1:8005`).
-- [`tailwind.config.ts`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/tailwind.config.ts): Design system theme configuration with institutional slate color palettes, font definitions, and container queries.
-- [`postcss.config.mjs`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/postcss.config.mjs): PostCSS pipeline configuration with Tailwind CSS and Autoprefixer.
-- [`tsconfig.json`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/tsconfig.json): TypeScript configuration enforcing strict type checking, path aliases (`@/*`), and Next.js compiler optimizations.
-- [`pytest.ini`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/pytest.ini): Pytest configuration specifying test discovery paths, root directory, and execution options.
-- [`requirements.txt`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/requirements.txt): Root Python environment dependency manifest ensuring parity with backend runtime.
-- [`archive/database_backups/`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/archive/database_backups/): Dedicated archival directory housing historical database dumps and legacy backups (`my_database.db*`), keeping the root directory clean and uncluttered.
-- [`archive/sql/`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/archive/sql/): Dedicated archival directory housing standalone historical SQL inserts (`surveillance_insert.sql`).
+### 2.1 Modular Relational Domain Architecture & Dialect Portability
 
-### 3.2 Next.js 15 Application Routing Layer (`app/`)
-- [`app/layout.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/app/layout.tsx): Root application layout configuring font typography, metadata, and wrapping the view tree inside `UserProvider` and `AppShell`.
-- [`app/globals.css`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/app/globals.css): Global styling, custom scrollbars, institutional slate color tokens, Tailwind directives, and authoritative `@media print` layout engine enforcing A4 page breaks (`page-break-after: always`, `height: 275mm`, zero header/footer bleed) isolating `#surveillance-dossier-print-root`.
-- [`app/page.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/app/page.tsx): Executive Surveillance Watchlist Dashboard (Route: `/`). Houses the `TradingDatePicker` with clean date display (purged of cluttered `T-` and `Latest` badges, popover directly opening to calendar grid), quick day-shifters (`Prev Day`, `Next Day` only, purged of `Latest EOD`), 4 subtle pastel risk summary cards (`High Risk`, `Medium`, `Low`, `All Risks`), clean URL parameters with automatic stripping of legacy `exchange` query strings, 15D analysis window indicator readout badge, dynamic cutoff badge (`Score ≥ 60.0`), risk distribution progress bar, and `AlertsTable` with direct 'Analyze' navigation, sticky `Scrip` column, and two-tier surveillance toolbar featuring segmented Scrip Alphabet Allotment control (`ALL`, `A-E`, `F-J`, `K-O`, `P-T`, `U-Z` per PVASF §2 & §5).
-- [`app/analysis/[symbol]/page.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/app/analysis/%5Bsymbol%5D/page.tsx): Single-stock forensic investigation workspace (Route: `/analysis/[symbol]`). Orchestrates the 4 surveillance tabs (`Overview`, `Shareholders`, `Corporate Actions`, `Participants`), participant drilldowns, and top command bar export actions.
-- [`app/analyse/[symbol]/page.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/app/analyse/%5Bsymbol%5D/page.tsx): Backward-compatible route alias performing an asynchronous server redirect: `redirect('/analysis/${symbol}')`.
-- [`app/not-found.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/app/not-found.tsx): Institutional 404 error page. Catches unmapped routes or missing scrip identifiers and presents a stylized slate recovery card with navigation back to the Surveillance Dashboard.
-- [`app/error.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/app/error.tsx): Global client-side React error boundary. Gracefully catches uncaught rendering or network exceptions, displays diagnostic error summaries, and provides single-click workspace re-initialization (`reset()`).
-- [`app/history/page.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/app/history/page.tsx): Immutable Security Audit Logs (Route: `/history`). Displays real-time entries from `compliance_audit_logs`, action filtering, search pre-fill (`/history?search=SYMBOL`), and CSV exporter.
-- [`app/settings/page.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/app/settings/page.tsx): Model Parameter Calibration & Admin Center (Route: `/settings`). Features 3 tabs: Model Configuration (5-weight sliders & cutoff threshold), User Management (RBAC role assignments, user status toggles), and Security Audit Trail.
+- **Strictly Layered Backend Boundaries:** HTTP routes (`backend/routers/`) handle FastAPI query validation, RBAC (`Depends`), response headers (`X-Total-Count`, `Content-Disposition`), and file size/extension guards -> Services (`backend/services/`) execute statistical calculations, window filtering, caching, and workbook formatting -> Repositories (`backend/repositories/`) encapsulate SQLAlchemy queries -> Database engine (`backend/db/database.py`) binds declarative models (`backend/db/models.py`).
+- **8 Functional Warehouse Modules:** Module 1 (`client_identity_master`, `client_demat_accounts`), Module 2 (`daily_market_eod`, `market_baseline_stats`), Module 3 (`participant_daily_trades`), Module 4 (`counterparty_trade_pairs`), Module 5 (`shareholding_summary`, `large_shareholders_registry`), Module 6 (`corporate_events_feed`, `price_dilution_factors`), Module 7 (`trading_session_calendar`, `broker_daily_summary`), Module 8 (`surveillance_alert_cases`, `portal_user_accounts`, `compliance_audit_logs`).
+- **`DATABASE_URL` Switching:** [`backend/db/database.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/db/database.py) reads `DATABASE_URL` (default `sqlite:///./backend/db/surveillance.db`, enabling `check_same_thread=False` and `PRAGMA foreign_keys=ON` on connect for SQLite, plus `pool_pre_ping=True`). Switching to PostgreSQL or Teradata Vantage requires updating `DATABASE_URL` and applying [`backend/db/schema.sql`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/db/schema.sql) with zero FastAPI route or React UI changes.
 
-### 3.3 UI Component Library (`components/`)
-- **Layout**:
-  - [`components/layout/app-shell.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/layout/app-shell.tsx): Application frame with global search (keyboard shortcut `/` and `Cmd+K`), watchlist notification bell (5-minute background poll with `99+` notification badge formatting), user profile pill, and 1-click role switcher.
-- **Dashboard**:
-  - [`components/dashboard/alerts-table.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/dashboard/alerts-table.tsx): High-performance surveillance watchlist table featuring 4 subtle pastel Risk KPI cards (`High Risk`, `Medium`, `Low`, `All Risks` with alert score ranges), two-tier controls toolbar (Tier 1: Search + Export CSV / Reset filters; Tier 2: Scrip Alphabet Allotment segmented control `ALL | A-E | F-J | K-O | P-T | U-Z`, Triggers bar, and live scrip count), sticky first column (`Scrip`), non-clipping downward tooltips, column sorting, pagination, risk badges, clean URLs (purged of exchange scope params), and direct "Analyze" action triggers.
-- **Forensic Investigation**:
-  - [`components/investigation/investigation-workspace.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/investigation/investigation-workspace.tsx): Master forensic analysis workspace orchestrating 4 primary tabs (`Overview`, `Shareholders`, `Corporate Actions`, `Participants`), unified observation bar with clean calendar date picker, top command bar export actions, **High-Resolution Fullscreen Chart Modal** (`expandedChart` with sticky header, symbol badge, subtitle, and ESC shortcut), and the **Client 360° Demographics Slide-Over Drawer** (`selectedPan`, dynamically resolving `tm_id` from `participant_daily_trades.trading_member_id`). Enforces a strict zero-mock data policy: displays clean institutional empty states when quarterly filing data or corporate actions are pending. In `Shareholders`, features 4 streamlined KPI cards, Table 1 (Capital Structure), Table 2 (PAN Demographics with clean percentage deltas), and **Table 3: Major Shareholders Registry** with substantial ownership flags (`Substantial (≥ 5%)`, `Promoter`, `Standard`). In `Participants`, renders Gross Positive and Gross Negative LTP Contribution tables (Row 1), Concentrated Volume Share and Counterparty Concentration (`n1 ⇄ n2`, `p1 ⇄ p2`, Row 2), and **Enhanced Net P&L — Top Trading Beneficiaries** with macro scale notation (`+₹X.XX Cr` or `+₹X.XX L`, Row 3). Reversal pairs (RTR) and circular trading loops are evaluated via the engine and exported in the Excel dossier.
-  - [`components/investigation/charts.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/investigation/charts.tsx): Streamlined visualization suite containing `CombinedMarketChart` (dual-axis master chart with 20/50 DMA and 15D window overlay, 6M/180D baseline default, 5-range timeframe selector `15D (Window) | 1M | 3M | 6M (180D Baseline) | Max`, `15D Window` highlight toggle, `Pump Anomaly Detected` quick-zoom shortcut, live cursor crosshair HUD tracker with Date, Close, Open, High, Low, % vs Day 1, 20 DMA, 50 DMA, Volume, Delivery % [`D: xx%`], dynamic volume surge indicators, and embedded `ChartGuideButton`), `SurveillanceStatisticalDeck` (3-pillar layout: **Price Rise**, **Price Z-Score**, **Volume Z-Score** using clean human terms, professional statistical thresholds, zero clause section numbers, and adaptive baseline day labels for short histories), price band breakout card (`AnomalyEventMatrixChart` with clean `5% daily exchange price band` format), and `ParameterRadarChart`.
-  - [`components/investigation/surveillance-dossier-pdf.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/investigation/surveillance-dossier-pdf.tsx): Institutional multi-page regulatory surveillance dossier generator supporting instant print, A4 PDF generation, dynamic risk thresholds, clean institutional empty-state notices for unpopulated tables, and in-modal zoom preview (`0.5x` to `1.5x`). Renders 5 standalone A4 print pages: (1) Executive Cover & 5-Parameter Scorecard with Vector SVG Radar Chart, (2) Market Dynamics & 15-Day Trading Ledger, (3) Shareholding Pattern & Ownership Concentration ($t$ vs $T-180$), (4) Regulatory Disclosures & Corporate Actions, and (5) High-Volume Entities & Participant Surveillance.
-- **UI Primitives (`components/ui/`)**:
-  - [`components/ui/badge.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/ui/badge.tsx): Styled badges for risk levels (High, Medium, Low) and case statuses.
-  - [`components/ui/button.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/ui/button.tsx): Reusable button primitives supporting variants (`default`, `secondary`, `destructive`, `ghost`).
-  - [`components/ui/card.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/ui/card.tsx): Card container primitive with institutional border styling.
-  - [`components/ui/input.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/ui/input.tsx): Form inputs with focus rings and error states.
-  - [`components/ui/metric-help.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/ui/metric-help.tsx): Info (`i`) toggle icon opening non-clipping downward tooltips with explanations.
-  - [`components/ui/info-tooltip.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/ui/info-tooltip.tsx): Institutional portal-based tooltip primitive (`createPortal`) ensuring metric descriptions and explanations hover seamlessly over all table headers, overflowing containers, and viewport edges without clipping or CSS overflow truncation.
-  - [`components/ui/trading-date-picker.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/ui/trading-date-picker.tsx): Clean calendar picker with pure date display (purged of `T-` relative indices and `Latest` badge pills), highlighting available market trading dates, disabling weekends and holidays, with a popover that opens directly to the monthly calendar grid and session status footer (purged of top shortcut row).
-  - [`components/ui/toast.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/ui/toast.tsx): Floating auto-dismissing toast notification for session auto-adjustments.
+### 2.2 Network Topology, Ports & Security Headers
 
-### 3.4 Client Library & State Management (`lib/`)
-- [`lib/api.ts`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/lib/api.ts): Centralized REST client handling concurrency-safe JWT token injection via an in-flight authentication lock in `fetchWithAuth`, auto-re-authentication on HTTP 401, type definitions for all entities, purged of fake ISINs and legacy venues, supporting `ParticipantAudit` and binary streaming helpers (`downloadScripExcel`).
-- [`lib/metric-help.ts`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/lib/metric-help.ts): Central dictionary of regulatory metric descriptions and surveillance definitions.
-- [`lib/user-context.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/lib/user-context.tsx): Global React Context managing user authentication, role switching, auto-provisioned analyst session with explicit logout tracking, and audit log syncing.
-- [`lib/utils.ts`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/lib/utils.ts): Utility functions (`cn` for Tailwind class merging with `clsx` and `tailwind-merge`).
+| Service Layer                          | Default Bind / Port                                                                    | Proxy / Access Path                                                                                                                                                      | Header & Transport Controls                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| :------------------------------------- | :------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Next.js 15 Frontend**                | `localhost:3000` (`next dev` / `next start`)                                           | [`next.config.mjs`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/next.config.mjs) rewrites `/api/:path*` -> `http://127.0.0.1:${BACKEND_PORT \|\| "8005"}/api/:path*` | [`middleware.ts`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/middleware.ts) injects `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, `Cross-Origin-Opener-Policy: same-origin`, `X-DNS-Prefetch-Control: on`, `X-XSS-Protection: 1; mode=block`. `next.config.mjs` mirrors 5 of those headers (`/:path*`). |
+| **FastAPI Backend**                    | `0.0.0.0:8005` (`BACKEND_PORT` / `PORT` fallback in `backend/main.py`)                 | Direct HTTP or proxied via Next.js `/api/*`                                                                                                                              | `CORSMiddleware` allows `localhost/127.0.0.1` on ports `3000`, `8000`, `8005`, exposes `Content-Disposition`, allows `GET/POST/PUT/DELETE/OPTIONS`; `add_security_headers` HTTP middleware adds `nosniff`, `DENY`, `XSS-Protection`, `Referrer-Policy`.                                                                                                                                                                                        |
+| **Frontend Client API (`lib/api.ts`)** | Relative paths in browser, `NEXT_PUBLIC_API_URL \|\| http://127.0.0.1:8005` during SSR | [`lib/api.ts`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/lib/api.ts) (`getBaseHost()`)                                                                             | Sends `Authorization: Bearer <token>` only if `localStorage["pvasf_auth_token"]` is present and valid; `ensureAuthToken()` returns stored non-expired token or `null` (Clean-Slate SSO passthrough).                                                                                                                                                                                                                                           |
 
-### 3.5 FastAPI Backend Architecture (`backend/`)
-- [`backend/main.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/main.py): Server entrypoint mounting restricted CORS middleware (`localhost:3000`, `127.0.0.1:3000`, `localhost:8000`, `127.0.0.1:8000`, `localhost:8005`, `127.0.0.1:8005`), enterprise HTTP security headers middleware (`add_security_headers`), database lifespan initialization with smart idempotent check (verifies row count in `portal_user_accounts` and `daily_market_eod` before triggering seeding), and mounting all 4 production routers.
-- [`backend/security.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/security.py): Security subsystem implementing PBKDF2-HMAC-SHA256 password hashing (100,000 iterations + 16B salt), HMAC-SHA256 signed access tokens (24-hour expiration), token decoders, and RBAC role guards (`require_admin`, `require_analyst`, `require_viewer`).
-- [`backend/requirements.txt`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/requirements.txt): Python backend dependencies manifest.
+### 2.3 Market Calendar Contract vs. Session Storage
 
-#### Reference Feeds (`backend/data/`)
-- [`backend/data/market_calendar.json`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/data/market_calendar.json): Authoritative holiday schedule defining national/state market closures and special trading sessions (e.g. Diwali Muhurat Trading).
+- [`backend/services/market_calendar_service.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/services/market_calendar_service.py) exposes `MarketCalendarService` backed by [`backend/data/market_calendar.json`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/data/market_calendar.json), which currently contains **only calendar year `"2026"`** (`8` exchange holidays and `1` special weekend Muhurat session on `2026-11-07` `18:15–19:15`). Weekend detection checks `weekday() >= 5` first (allowing `special_sessions` overrides), then checks `holidays`, else returns `OPEN`.
+- Separately, `EODSurveillanceService.get_available_trading_dates()` queries `SELECT DISTINCT trade_date FROM daily_market_eod ORDER BY trade_date DESC` directly (or falls back to `self.current_df["Date"]` after in-memory CSV upload). The `trading_session_calendar` table (`179` rows synced 1:1 with `daily_market_eod`) is NOT currently queried by `MarketCalendarService` or the `/dates` router.
 
-#### Database Layer (`backend/db/`)
-- [`backend/db/database.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/db/database.py): SQLAlchemy engine, session factory (`SessionLocal`), dependency provider (`get_db`), SQLite foreign-key pragma hooks, and schema initialization helpers (`init_db`, `reset_database`). Supports PostgreSQL/MySQL via `DATABASE_URL`.
-- [`backend/db/models.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/db/models.py): Complete declarative SQLAlchemy 2.0 ORM mappings for all 15 active database tables adhering to standardized relational column nomenclature:
-  - `DailyMarketEod` (`daily_market_eod`)
-  - `MarketBaselineStat` (`market_baseline_stats`)
-  - `ClientIdentityMaster` (`client_identity_master`)
-  - `ClientDematAccount` (`client_demat_accounts`)
-  - `ParticipantDailyTrade` (`participant_daily_trades`)
-  - `CounterpartyTradePair` (`counterparty_trade_pairs`)
-  - `ShareholdingSummary` (`shareholding_summary`)
-  - `LargeShareholdersRegistry` (`large_shareholders_registry`)
-  - `CorporateEventsFeed` (`corporate_events_feed`)
-  - `PriceDilutionFactor` (`price_dilution_factors`)
-  - `TradingSessionCalendar` (`trading_session_calendar`)
-  - `BrokerDailySummary` (`broker_daily_summary`)
-  - `SurveillanceAlertCase` (`surveillance_alert_cases`)
-  - `SysUser` (`portal_user_accounts`)
-  - `SysAuditLog` (`compliance_audit_logs`)
-- [`backend/db/schema.sql`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/db/schema.sql): Master 15-table production schema DDL with data contracts, constraints, foreign keys, and module annotations (158 columns total).
-- [`backend/db/model_config.json`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/db/model_config.json): Active persisted model configuration holding calibrated weights (`price_rise: 20.0`, `price_z: 20.0`, `volume_z: 20.0`, `band_persistence: 20.0`, `new_high: 20.0`) and alert triage threshold (`60.0`).
-- [`backend/db/seed.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/db/seed.py): Deterministic synthetic data generator creating 500 exchange clients, 500 depository accounts, 260 trading days of EOD data across 15 scrips, shareholding records, corporate actions, and system users.
-- [`backend/db/surveillance.db`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/db/surveillance.db): Production & local SQLite database (854,061+ genuine physical records [852,773 immutable market/participant/demat rows + 1,304+ dynamic append-only audit trail records] across 15 tables and 2,191 distinct scrips) for high-performance surveillance and offline verification.
+### 2.4 Pre-Consolidated Pricing, In-Memory LRU Cache & Background Pre-Warming
 
-#### Repositories Layer (`backend/repositories/`)
-- [`backend/repositories/client_identity_repo.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/repositories/client_identity_repo.py): Data-access layer querying `client_identity_master` by legal entity PAN.
-- [`backend/repositories/client_demat_repo.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/repositories/client_demat_repo.py): Data-access layer querying `client_demat_accounts` by PAN to resolve beneficiary owner accounts, DP IDs, and joint holders.
-- [`backend/repositories/trade_matches_repo.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/repositories/trade_matches_repo.py): Data-access layer reconstructing execution records by joining `counterparty_trade_pairs`, `daily_market_eod`, and `participant_daily_trades`. Detects same-broker wash trades and computes execution filters.
+When [`backend/services/surveillance_service.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/services/surveillance_service.py) initializes `EODSurveillanceService` (instantiated as module singleton `service = EODSurveillanceService()` in [`backend/routers/surveillance.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/routers/surveillance.py)):
 
-#### Routers Layer (`backend/routers/`)
-- [`backend/routers/surveillance.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/routers/surveillance.py): Endpoints for `/health`, `/dates`, `/watchlist`, `/scrips`, `/scrip/{id}`, `/scrip/{id}/participants`, `/scrip/{id}/shareholding-breakdown`, `/scrip/{id}/corporate-actions`, `/scrip/{id}/export-excel` (streaming 5-sheet Excel workbook), `GET /weights`, `POST /weights` (updating weights, persisting to `model_config.json`, and writing audit trail), and `/upload-eod` (12 endpoints total; 26 application endpoints system-wide).
-- [`backend/routers/trade_matches.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/routers/trade_matches.py): Endpoints for paginated trade records (`/api/v1/trades/`), `/stats/daily`, `/analysis/wash-trades`, `/analysis/algo-breakdown`, `/participant/{clnt_token}`, and single trade composite PK lookups (6 endpoints total).
-- [`backend/routers/clients.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/routers/clients.py): Minimal client endpoint `/api/v1/clients/pan/{pan}` powering the Client 360° Demographics drawer (1 endpoint).
-- [`backend/routers/auth.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/routers/auth.py): Security endpoints for `/login`, `/me`, `/users` (list/create), `/users/{id}/role`, `/users/{id}/toggle`, and `/audit-logs`, fortified by an in-memory sliding-window rate limiter (`LoginRateLimiter`: max 25 attempts per 60s, 30s lockout penalty) protecting authentication endpoints against brute force attacks (7 endpoints total).
-
-#### Schemas Layer (`backend/schemas/`)
-- [`backend/schemas/common.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/schemas/common.py): Pydantic models for pagination metadata (`PaginationMeta`) and generic paged envelopes (`PagedResponse`).
-- [`backend/schemas/clients.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/schemas/clients.py): Pydantic models for exchange client records and depository demat accounts.
-- [`backend/schemas/trade_matches.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/schemas/trade_matches.py): Pydantic models for trade matching filters (`TradeMatchesFilter`), `FactTradeBase`, and `FactTradeDetail`.
-
-#### Services Layer (`backend/services/`)
-- [`backend/services/surveillance_service.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/services/surveillance_service.py): Primary business logic engine executing the 5 PVASF anomaly scoring algorithms, 180-day baseline aggregations, participant Gross Positive/Negative LTP contributions, circular trading loops, corporate action normalizations, major shareholder rankings, and dual-tier model configuration persistence (`_load_persisted_config()` reading `model_config.json`, fallback to latest `compliance_audit_logs` record, fallback to defaults).
-- [`backend/services/excel_exporter.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/services/excel_exporter.py): Institutional multi-sheet Excel dossier generator built on `openpyxl`. Generates 5 dedicated worksheets with zero mock data, real computed formulas, and dynamic regulatory narratives.
-- [`backend/services/trade_matches_service.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/services/trade_matches_service.py): Service coordinating repository calls for paginated trade records, wash trade summaries, and algo execution breakdowns.
-- [`backend/services/client_service.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/services/client_service.py): Service cross-referencing exchange client PANs against depository records for Client 360° views, dynamically resolving Trading Member ID from `ParticipantDailyTrade.trading_member_id`.
-- [`backend/services/market_calendar_service.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/services/market_calendar_service.py): Authoritative market session validation service preventing false holiday assumptions.
-- [`backend/services/auth_service.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/services/auth_service.py): User authentication, credential validation, user provisioning, role management, and audit log generation with anti-lockout protection.
+1. Loads **weights & threshold** via `_load_persisted_config()`.
+2. Loads all **`daily_market_eod`** rows ordered `(symbol ASC, trade_date ASC)` into `self.current_df`, builds `self._ticker_set`, and calls `_assign_empirical_band()` to populate `"Band" = (UpperCircuitLimit - PrevClose) / PrevClose` wherever `PrevClose > 0` and `UpperCircuitLimit > 0`.
+3. Loads all **`participant_daily_trades`** rows into `self.current_trades_df` and all **`counterparty_trade_pairs`** rows into `self.current_pairs_df`.
+4. Initializes `self._summary_cache: OrderedDict[str, List[Dict[str, Any]]] = OrderedDict()` capped at **`64` LRU entries** (keyed by `"{CACHE_VERSION}_{resolved_date}_{eff_window}_{exchange}_{threshold}_{sorted_weights}"`, where `CACHE_VERSION = "v2"`). Legacy disk summary JSON caching (`CACHE_DIR = backend/data/.cache_summaries`) was removed on write/read; `_invalidate_caches()` clears `self._summary_cache` and removes any lingering stale `.json` files in `CACHE_DIR`.
+5. Spawns a **background daemon thread** executing `_prewarm_recent_dates()`, which iterates `get_available_trading_dates()[:10]` and calls `get_scrips_summary(as_of_date=d)` so dashboard date switching hits RAM immediately once warm-up finishes.
 
 ---
 
-## 4. EOD Data Processing & Transformation Pipeline
+## 3. Complete File-by-File Codebase Inventory
 
-The EOD surveillance batch processing pipeline operates in 5 deterministic stages:
+Every active source, config, script, and test file in the repository was verified with exact line counts:
 
-```
-  ┌────────────────────────────────────────────────────────────────────────────────────────┐
-  │ 1. EOD WAREHOUSE EXTRACTION                                                            │
-  │    Extract daily_market_eod, participant_daily_trades, counterparty_trade_pairs for window [T-180, t]     │
-  └───────────────────────────────────────────┬────────────────────────────────────────────┘
-                                              │
-  ┌───────────────────────────────────────────▼────────────────────────────────────────────┐
-  │ 2. CORPORATE ACTION DILUTION NORMALIZATION                                             │
-  │    Query price_dilution_factors; adjust baseline price: P_{T-180, adj} = P_{T-180} * F_dil   │
-  └───────────────────────────────────────────┬────────────────────────────────────────────┘
-                                              │
-  ┌───────────────────────────────────────────▼────────────────────────────────────────────┐
-  │ 3. 180-DAY BASELINE STATISTICAL MODELING                                               │
-  │    Compute mean return μ_R, return volatility σ_R, mean volume μ_V, volume stddev σ_V  │
-  └───────────────────────────────────────────┬────────────────────────────────────────────┘
-                                              │
-  ┌───────────────────────────────────────────▼────────────────────────────────────────────┐
-  │ 4. 15-DAY ACTIVE ANALYSIS WINDOW EVALUATION                                            │
-  │    Compute High_{15D}, 15D mean return, 15D mean volume, Band Hits, and New High Days  │
-  └───────────────────────────────────────────┬────────────────────────────────────────────┘
-                                              │
-  ┌───────────────────────────────────────────▼────────────────────────────────────────────┐
-  │ 5. METRIC SCORING & COMPOSITE TRIAGE                                                   │
-  │    Map raw metrics to {0, 1, 3, 5} discrete scores; compute Score_Final; shortlist ≥60 │
-  └────────────────────────────────────────────────────────────────────────────────────────┘
-```
+### 3.1 Root Workspace & Build Configuration Files
 
-### 4.1 Production-Grade Universal Market EOD Ingestion Pipeline (`scripts/ingest_market_eod.py`)
+| File                                                                                                   | Lines  | Purpose & Key Configuration                                                                                                                                                                                                                                                                  |
+| :----------------------------------------------------------------------------------------------------- | :----: | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`pv_alert_surveillance.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/pv_alert_surveillance.py) | `1225` | Standalone PVASF scoring engine (`SurveillanceEngine`, `SurveillanceConfig`, `MarketMetricsResult`, `ParticipantAuditResult`, `ScripSurveillanceReport`, `normalize_columns`, CSV `run_pipeline`, CLI `main`)                                                                                |
+| [`package.json`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/package.json)                         |  `42`  | `next@^15.0.0`, `react@^19.0.0`, `recharts@^2.15.0`, `@mui/material@^9.3.1`, `@mui/x-charts@^9.11.1`, `lucide-react@^0.468.0`, `tailwindcss@^3.4.17`, `typescript@^5.7.2`; scripts `dev` (`concurrently` backend + Next), `backend`, `build`, `start`, `lint`, `test` (`pytest`), `test:e2e` |
+| [`next.config.mjs`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/next.config.mjs)                   |  `36`  | Rewrites `/api/:path*` -> `127.0.0.1:${BACKEND_PORT \|\| 8005}/api/:path*`, `outputFileTracingRoot`, HTTP security headers                                                                                                                                                                   |
+| [`middleware.ts`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/middleware.ts)                       |  `26`  | Next.js edge/middleware security header enforcement excluding `_next/static`, `_next/image`, `favicon.ico`                                                                                                                                                                                   |
+| [`tsconfig.json`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/tsconfig.json)                       |  `21`  | Strict TypeScript (`strict: true`, `@/*` path alias to `./*`)                                                                                                                                                                                                                                |
+| [`tailwind.config.ts`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/tailwind.config.ts)             |  `34`  | `darkMode: ["class"]`, HSL CSS theme variables (`border`, `card`, `primary`, etc.), `tailwindcss-animate`                                                                                                                                                                                    |
+| [`postcss.config.mjs`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/postcss.config.mjs)             |  `—`   | Tailwind PostCSS configuration                                                                                                                                                                                                                                                               |
+| [`.eslintrc.json`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/.eslintrc.json)                     |  `3`   | Extends `next/core-web-vitals`                                                                                                                                                                                                                                                               |
+| [`pytest.ini`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/pytest.ini)                             |  `3`   | `pythonpath = .`, `testpaths = tests`                                                                                                                                                                                                                                                        |
+| [`.env.example`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/.env.example)                         |  `29`  | Env template (`NODE_ENV`, `DATABASE_URL`, `NEXT_PUBLIC_API_URL`; see §12.2 for line 14 formatting typo & stale port `8000` comment)                                                                                                                                                          |
+| [`backend/requirements.txt`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/requirements.txt) |  `11`  | `fastapi>=0.100.0`, `uvicorn[standard]>=0.22.0`, `pydantic>=2.0.0`, `python-multipart>=0.0.6`, `pandas>=2.0.0`, `numpy>=1.24.0`, `openpyxl>=3.1.0`, `sqlalchemy>=2.0.0`, `aiosqlite>=0.19.0`, `httpx>=0.24.0`, `pytest>=7.0.0`                                                               |
+| Root `requirements.txt` & `surveillance_schema.sql`                                                    |  `—`   | Root dependency manifest & byte-identical copy of `backend/db/schema.sql` (`diff` verified)                                                                                                                                                                                                  |
 
-To bridge multi-format market data feeds (Excel `.xlsx`/`.xls`, CSV `.csv`, Apache Parquet `.parquet`, Apache Arrow Feather `.feather`) directly into the 15-table relational warehouse without data corruption, positional drift, or index mismatch, the platform incorporates [`scripts/ingest_market_eod.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/scripts/ingest_market_eod.py):
+### 3.2 Ingestion, Packaging & Verification Scripts (`scripts/`) and Tests (`tests/`)
 
-```
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│               UNIVERSAL MARKET EOD INGESTION PIPELINE (CLI & BATCH RUNNER)             │
-│            scripts/ingest_market_eod.py [--file / --wipe / --dry-run / --stats]       │
-└───────────────────────────────────────────┬────────────────────────────────────────────┘
-                                            │
-   ┌────────────────────────────────────────┼────────────────────────────────────────┐
-   ▼                                        ▼                                        ▼
-Excel Files (.xlsx, .xls)             Delimited Text (.csv)              Columnar Binary (.parquet)
-- OpenPyXL / Calamine engine           - Chunked streaming parser        - FastParquet / PyArrow
-- Multi-sheet auto-detection           - Flexible delimiter inference    - High-density compression
-   │                                        │                                        │
-   └────────────────────────────────────────┼────────────────────────────────────────┘
-                                            │
-                                            ▼
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│ 1. FLEXIBLE COLUMN ALIASING & CASING NORMALIZATION                                     │
-│    - Resolves heterogeneous exchange aliases (SCRIP_SYMBOL, TICKER, TOTTRDQTY, etc.)   │
-│    - Standardizes date formats (YYYY-MM-DD) and numeric types (float64, int64)         │
-└───────────────────────────────────────────┬────────────────────────────────────────────┘
-                                            │
-                                            ▼
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│ 2. ROBUST ROLLING BASELINE MATH WITH INDEX-ALIGNED DROPOFF                             │
-│    - Computes 180-day rolling mean volume, volume std dev, mean return, return std dev │
-│    - Enforces `.droplevel(0)` on grouped rolling series to prevent MultiIndex drift    │
-│    - Preserves exact 1:1 positional alignment with the original DataFrame index        │
-└───────────────────────────────────────────┬────────────────────────────────────────────┘
-                                            │
-                                            ▼
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│ 3. ATOMIC NON-DESTRUCTIVE SQLITE UPSERT (ON CONFLICT DO UPDATE)                        │
-│    - Executes: INSERT INTO daily_market_eod ... ON CONFLICT(symbol, trade_date)        │
-│      DO UPDATE SET open_price=excluded.open_price, close_price=excluded.close_price... │
-│    - Guarantees zero historical data loss during daily incremental market feed batches │
-└───────────────────────────────────────────┬────────────────────────────────────────────┘
-                                            │
-                                            ▼
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│ 4. AUTHORITATIVE TRADING SESSION CALENDAR AUTO-REGISTRATION                            │
-│    - Automatically registers new trade dates into `trading_session_calendar`           │
-│    - Marks `is_trading_day = 1`, instantly updating UI calendar pickers               │
-└────────────────────────────────────────────────────────────────────────────────────────┘
-```
+| File                                                                                                                                 | Lines | Purpose                                                                                                                                                                                                                                                               |
+| :----------------------------------------------------------------------------------------------------------------------------------- | :---: | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`scripts/ingest_market_eod.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/scripts/ingest_market_eod.py)                       | `455` | Multi-format EOD ETL (`.xlsx/.xls/.csv/.parquet/.feather`), `COLUMN_ALIASES`, `.droplevel(0)` 180D rolling baseline writer, atomic upserts, `trading_session_calendar` sync                                                                                           |
+| [`scripts/ingest_client_data.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/scripts/ingest_client_data.py)                     | `300` | Participant trade ETL (`client_data.xlsx`), PAN 4th-char classification, `PROP` pool IDs, zero-fake-demat enforcement, batch upsert                                                                                                                                   |
+| [`scripts/ingest_pan_pairs.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/scripts/ingest_pan_pairs.py)                         | `196` | Bilateral matched pair ETL (`PAN_PAIR_GUJRAFFIA.xlsx`, `PAN_PAIR_SKMEGGPROD.xlsx`), `DUMMY_SCRIPS` purge, Logic 1 & Logic 2 storage                                                                                                                                   |
+| [`scripts/generate_sample_data_package.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/scripts/generate_sample_data_package.py) | `327` | Exports **13** SQLite domain tables (excluding `portal_user_accounts`, `compliance_audit_logs`) to `PVASF_Production_Full_Data.xlsx`, `PVASF_Sample_Data_Package/PVASF_Sample_Data_Package.xlsx`, `PVASF_Sample_Data_Package.zip`, and 13 CSVs (`sample_data_feeds/`) |
+| [`scripts/cross_verify_data_parity.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/scripts/cross_verify_data_parity.py)         | `232` | Compares raw SQLite calculations vs live FastAPI `/api/v1/surveillance/*` payloads                                                                                                                                                                                    |
+| [`scripts/verify_e2e.mjs`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/scripts/verify_e2e.mjs)                                   | `195` | Multi-role E2E verifier (Admin/Analyst/Viewer auth, RBAC 403 checks, weight update/audit/restore, SSR checks)                                                                                                                                                         |
+| [`scripts/test_frontend_routes.mjs`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/scripts/test_frontend_routes.mjs)               | `196` | HTTP route smoke verifier for `/`, `/history`, `/settings`, `/analysis/*`, `/analyse/*` redirect                                                                                                                                                                      |
+| [`scripts/test_frontend_api.mjs`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/scripts/test_frontend_api.mjs)                     | `120` | Verifies 14 live API contracts through the Next.js proxy                                                                                                                                                                                                              |
+| [`tests/conftest.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/tests/conftest.py)                                             | `46`  | Online `sqlite3.backup` isolation to temp DB + `PVASF_STRICT_AUTH=true` + session cleanup                                                                                                                                                                             |
+| [`tests/test_surveillance_e2e.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/tests/test_surveillance_e2e.py)                   | `517` | 22 pytest integration tests across 6 test classes (DB, ORM, Math, Leak Guard, API/RBAC, Security)                                                                                                                                                                     |
+| [`tests/test_core_logic_fixes.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/tests/test_core_logic_fixes.py)                   | `568` | 17 pytest unit/regression tests covering edge cases, Excel exporter, shareholding, participants, and filters                                                                                                                                                          |
 
-1. **Universal File Format Support**:
-   - Ingests single files, directories, or wildcard glob patterns. Automatically selects optimal parsing engines based on file extension (`.xlsx`, `.xls`, `.csv`, `.parquet`, `.feather`).
-   - Default CLI paths resolve to canonical exchange data files (`result_part1.xlsx`, `result_part2.xlsx`).
-2. **Index-Aligned Droplevel Transforms (`df.droplevel(0)`)**:
-   - Solves a subtle pandas rolling groupby defect: grouped rolling aggregations in pandas generate a two-level MultiIndex `(symbol, original_index)`. Assigning this series directly back to the DataFrame causes index misalignment and silent NaN corruption.
-   - Calling `.droplevel(0)` strips the redundant group symbol index, guaranteeing exact 1:1 index alignment with the parent DataFrame before database insertion.
-3. **Non-Destructive Upsert Architecture**:
-   - Uses SQLite 3.24+ `INSERT INTO daily_market_eod (...) VALUES (...) ON CONFLICT(symbol, trade_date) DO UPDATE SET ...`.
-   - Running the script incrementally updates existing trade dates and appends newly arrived trading sessions without requiring full database wipes.
-   - Provides `--wipe` flag for intentional fresh initializations.
-4. **Calendar Synchronization**:
-   - Auto-registers every ingested trade date into `trading_session_calendar` with `is_trading_day = 1` and `holiday_name = NULL`. The Next.js `TradingDatePicker` immediately recognizes newly ingested dates without manual database maintenance.
-5. **High-Performance Execution**:
-   - Evaluates 180-day baseline statistics and commits batches in $\approx 0.58\text{s}$ for incremental runs.
+### 3.3 Next.js App Router Pages (`app/`)
 
-### 4.2 High-Performance Participant Ingestion Pipeline (`scripts/ingest_client_data.py`)
+| File                                                                                                                   | Lines | Purpose                                                                                                                               |
+| :--------------------------------------------------------------------------------------------------------------------- | :---: | :------------------------------------------------------------------------------------------------------------------------------------ |
+| [`app/layout.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/app/layout.tsx)                                     | `21`  | Root HTML/Body shell wrapping `<UserProvider>` and `<AppShell>`                                                                       |
+| [`app/globals.css`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/app/globals.css)                                   |  `—`  | Tailwind directives, semantic light/dark CSS tokens, `@media print` A4 page rules (`275mm` container, `hide-on-print`)                |
+| [`app/page.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/app/page.tsx)                                         | `289` | Primary Triage Watchlist Dashboard (`Suspense`-wrapped), URL query sync (`windowDays`, strips stale `exchange`), risk KPI filter tabs |
+| [`app/analysis/[symbol]/page.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/app/analysis/%5Bsymbol%5D/page.tsx) |  `6`  | Async dynamic route rendering `<InvestigationWorkspace symbol={symbol} />`                                                            |
+| [`app/analyse/[symbol]/page.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/app/analyse/%5Bsymbol%5D/page.tsx)   |  `6`  | UK spelling compatibility route performing permanent SSR `redirect('/analysis/${symbol}')`                                            |
+| [`app/history/page.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/app/history/page.tsx)                         | `289` | Immutable Regulatory Audit Trail viewer with action/user/date filtering and client-side CSV export                                    |
+| [`app/settings/page.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/app/settings/page.tsx)                       | `431` | Model Configuration calibration UI (`SETTING_TABS = ["Model Configuration"]`, sliders, Auto-Balance, Scoring Matrix)                  |
+| [`app/error.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/app/error.tsx)                                       | `64`  | Global error boundary (`Try Again` reset + link to `/`)                                                                               |
+| [`app/not-found.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/app/not-found.tsx)                               | `48`  | Custom 404 recovery page (`Return to Watchlist Dashboard`)                                                                            |
 
-To transform institutional client-level order execution feeds directly into participant conduct metrics, the platform provides [`scripts/ingest_client_data.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/scripts/ingest_client_data.py). It ingests **58,898 genuine execution records** from `client_data.xlsx` across active surveillance scrips (`TDPOWERSYS`, `SKMEGGPROD`, `GUJRAFFIA`):
+### 3.4 Investigation & Dashboard Components (`components/`)
 
-```
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│            PARTICIPANT TRADE EXECUTION INGESTION PIPELINE (CLI & BATCH RUNNER)         │
-│                        scripts/ingest_client_data.py [--file]                          │
-└───────────────────────────────────────────┬────────────────────────────────────────────┘
-                                            │
-                                            ▼
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│ 1. ENTITY CLASSIFICATION & PAN CLEANSING                                               │
-│    - Parses 4th PAN character: 'P' -> INDIVIDUAL, 'C' -> CORPORATE, 'H' -> HUF, etc.   │
-│    - Auto-registers missing entities into `client_identity_master` (59,397 records)    │
-│    - Auto-generates depository links in `client_demat_accounts` (59,387 records)       │
-└───────────────────────────────────────────┬────────────────────────────────────────────┘
-                                            │
-                                            ▼
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│ 2. AGGREGATION & CONDUCT METRIC EVALUATION                                             │
-│    - Computes buy/sell quantities, buy/sell turnover values per client per trade date  │
-│    - Computes Gross Positive LTP Value (+₹ ask lifting) & Gross Negative LTP Value     │
-│    - Reconciles same-broker internal wash volume and aggressive taker trade counts    │
-└───────────────────────────────────────────┬────────────────────────────────────────────┘
-                                            │
-                                            ▼
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│ 3. ATOMIC BATCH UPSERT (ON CONFLICT DO UPDATE)                                         │
-│    - Inserts into `participant_daily_trades` with transactional atomicity              │
-│    - Populates 58,898 active execution records across TDPOWERSYS, SKMEGGPROD, GUJRAFFIA│
-└────────────────────────────────────────────────────────────────────────────────────────┘
-```
+| File                                                                                                                                                                 |    Lines    | Purpose                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| :------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------: | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`components/layout/app-shell.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/layout/app-shell.tsx)                                                 |    `530`    | Persistent top navigation (`Watchlist`, `System History`, `Model Settings`), `⌘K`/`Ctrl+K` quick ticker search modal, 5-min background alert bell poll, officer badge                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| [`components/dashboard/alerts-table.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/dashboard/alerts-table.tsx)                                     |    `926`    | Interactive triage table with Risk tier cards, 2-tier toolbar (search, A-Z range chips, 5 anomaly trigger toggles, CSV export), sticky sortable headers, pagination                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| [`components/investigation/investigation-workspace.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/investigation/investigation-workspace.tsx)       |    `697`    | 5-tab deep-dive workspace (`overview`, `shareholders`, `announcements`, `actions`, `participants`), concurrent data load, `Baseline Depth` & `Feed Gap` diagnostics, Fullscreen Chart Modal, Expand Workspace (`ESC`), Excel & PDF export triggers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| [`components/investigation/charts.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/investigation/charts.tsx)                                         |   `1577`    | `CombinedMarketChart` (Recharts `ComposedChart`), `ParameterRadarChart` (`@mui/x-charts/RadarChart`), `SurveillanceStatisticalDeck`, `AnomalyEventMatrixChart`, `ChartGuideButton`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| [`components/investigation/surveillance-dossier-pdf.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/investigation/surveillance-dossier-pdf.tsx)     |   `1240`    | Interactive print-preview modal rendering 5 sequential A4 pages (`50%–150%` zoom, vector SVG radar, `@media print` triggers `window.print()`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| [`components/investigation/client-360-drawer.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/investigation/client-360-drawer.tsx)                   |    `112`    | Slide-over KYC & Demat drawer (available for PAN drilldown; see §9.3/§12.2 regarding workspace wiring)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| [`components/investigation/fullscreen-chart-modal.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/investigation/fullscreen-chart-modal.tsx)         |    `77`     | Full-viewport overlay hosting enlarged `CombinedMarketChart` with `ESC` dismiss                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| [`components/investigation/tabs/shared.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/investigation/tabs/shared.tsx)                               |    `131`    | Shared UI primitives (`formatINR` `Cr/L` badges, `ForensicTableWrapper`, `AuditCard`) & tab exports ([`tabs/index.ts`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/investigation/tabs/index.ts), `6` lines)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| [`components/investigation/tabs/overview-tab.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/investigation/tabs/overview-tab.tsx)                   |    `138`    | `OverviewTab`: hosts `CombinedMarketChart`, `ParameterRadarChart`, `SurveillanceStatisticalDeck`, `AnomalyEventMatrixChart`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| [`components/investigation/tabs/shareholders-tab.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/investigation/tabs/shareholders-tab.tsx)           |    `509`    | `ShareholdersTab`: quarterly float & promoter/public evolution, client-side share reconstruction, >=1% shareholder registry with PAN badges & pledge highlights                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| [`components/investigation/tabs/announcements-tab.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/investigation/tabs/announcements-tab.tsx)         |    `90`     | `AnnouncementsTab`: corporate announcements correlated within surveillance window                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| [`components/investigation/tabs/corporate-actions-tab.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/investigation/tabs/corporate-actions-tab.tsx) |    `94`     | `CorporateActionsTab`: Bonus/Split/Dividend/Rights ledger with dilution multiplier badges                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| [`components/investigation/tabs/participants-tab.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/investigation/tabs/participants-tab.tsx)           |    `593`    | `ParticipantsTab`: Row 1 Pos/Neg LTP push tables (`Scrip Mvmt %` footer), Row 2 Volume Dominance & Bilateral Counterparty Pairs (`p1 ⇄ p2`), Row 3 Profit Makers (`Cr/L`), Row 4 Reverse/Wash (RTR) & Circular Trade Loops                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `components/ui/*` (`8` files)                                                                                                                                        | `760` total | [`trading-date-picker.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/ui/trading-date-picker.tsx) (`328`), [`info-tooltip.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/ui/info-tooltip.tsx) (`192`), [`metric-help.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/ui/metric-help.tsx) (`71`), [`toast.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/ui/toast.tsx) (`57`), [`badge.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/ui/badge.tsx) (`38`), [`card.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/ui/card.tsx) (`35`), [`button.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/ui/button.tsx) (`26`), [`input.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/ui/input.tsx) (`14`) |
 
-1. **Deterministic Entity Classification**:
-   - Analyzes the fourth character of the Indian Permanent Account Number (PAN) according to statutory tax rules (`P` for Individual, `C` for Company, `H` for Hindu Undivided Family, `F` for Partnership/LLP, `T` for Trust, etc.).
-   - Distinguishes proprietary trading desks and broker pool accounts (`PROPRIETARY`, `POOL`, category `0`) from institutional and retail clients.
-2. **Auto-Provisioning of Demat & KYC Master Links**:
-   - Guarantees relational referential integrity: every unique client PAN discovered in the execution feed is checked against `client_identity_master`. Any missing PANs are registered atomically with default demographic attributes (`MUMBAI`, `ACTIVE`, `STANDARD`).
-   - Generates corresponding beneficiary depository accounts in `client_demat_accounts` (NSDL/CDSL DP IDs) to ensure complete interactive drilldown in the Client 360° slide-over drawer.
-3. **Execution Conduct Calculations**:
-   - Evaluates buy turnover, sell turnover, gross positive LTP value, gross negative LTP value, and same-broker wash quantity per `(symbol, trade_date, client_pan)`.
+### 3.5 Frontend Client State, API Proxy & Metric Dictionary (`lib/`)
+
+| File                                                                                           | Lines | Purpose                                                                                                                                                                                                                                             |
+| :--------------------------------------------------------------------------------------------- | :---: | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`lib/api.ts`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/lib/api.ts)                     | `660` | TypeScript DTOs (`ScripSummary`, `ScripDetail`, `ParticipantAudit`, `ClientDetail`, `TradeRow`), URL helper, Clean-Slate JWT storage & cookie sync, authenticated fetch wrappers (`fetchWatchlist`, `fetchScripDetail`, `downloadScripExcel`, etc.) |
+| [`lib/user-context.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/lib/user-context.tsx) | `327` | React Context `UserProvider` managing SSO passthrough (`defaultActiveUser` `Admin` when unauthenticated), token validation, audit-log refresh, and role helper APIs                                                                                 |
+| [`lib/metric-help.ts`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/lib/metric-help.ts)     | `40`  | Plain-English explanatory text dictionary consumed by `MetricHelpPopover` / tooltips                                                                                                                                                                |
+| [`lib/utils.ts`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/lib/utils.ts)                 |  `6`  | `cn()` utility (`clsx` + `tailwind-merge`)                                                                                                                                                                                                          |
+
+### 3.6 FastAPI Backend Tiers (`backend/`)
+
+| File                                                                                                                                           |    Lines    | Purpose                                                                                                                                                                                                               |
+| :--------------------------------------------------------------------------------------------------------------------------------------------- | :---------: | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`backend/main.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/main.py)                                                           |    `108`    | FastAPI v2.5.0 entry, lifespan DB init + portal user bootstrap, CORS (`3000/8000/8005`), HTTP security headers, mounts 4 routers, Uvicorn `:8005`                                                                     |
+| [`backend/security.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/security.py)                                                   |    `222`    | PBKDF2-HMAC-SHA256 (`100,000` rounds, 16-byte salt), 24h HMAC-SHA256 tokens, prod secret guard, `PVASF_STRICT_AUTH` toggle vs `DEFAULT_USER` Admin passthrough, `require_admin`/`require_analyst`/`require_viewer`    |
+| [`backend/db/__init__.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/db/__init__.py)                                             |    `24`     | Package export of DB session & ORM entities                                                                                                                                                                           |
+| [`backend/db/database.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/db/database.py)                                             |    `78`     | `DATABASE_URL` engine, SQLite `PRAGMA foreign_keys=ON` listener, `SessionLocal`, `get_db()`, `init_db()`                                                                                                              |
+| [`backend/db/models.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/db/models.py)                                                 |    `347`    | SQLAlchemy 2.0 Declarative ORM definitions across all 15 physical tables                                                                                                                                              |
+| [`backend/db/schema.sql`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/db/schema.sql)                                               |    `466`    | Authoritative 15-table ANSI/SQLite DDL, constraints, indexes, and 3 analytical SQL views                                                                                                                              |
+| [`backend/db/seed.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/db/seed.py)                                                     |    `164`    | Idempotent table + view creation and 4 portal officer accounts (`seed_database()`); zero fake market/KYC records                                                                                                      |
+| [`backend/db/model_config.json`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/db/model_config.json)                                 |    `11`     | Active persisted Equal-Weight configuration (`20.0%` x 5, `threshold = 60.0`)                                                                                                                                         |
+| [`backend/data/market_calendar.json`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/data/market_calendar.json)                       |    `55`     | 2026 Exchange holiday schedule (8 holidays + Diwali Muhurat `2026-11-07`)                                                                                                                                             |
+| [`backend/routers/surveillance.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/routers/surveillance.py)                           |    `306`    | 12 surveillance routes (`/health`, `/dates`, `/watchlist`, `/scrips`, `/scrip/{id}`, `/participants`, `/shareholding-breakdown`, `/corporate-actions`, `/export-excel`, `/weights` GET/POST, `/upload-eod`)           |
+| [`backend/routers/auth.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/routers/auth.py)                                           |    `222`    | 7 auth/RBAC/audit routes + `LoginRateLimiter(max_attempts=25, window_seconds=60, lockout_seconds=30)`                                                                                                                 |
+| [`backend/routers/trade_matches.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/routers/trade_matches.py)                         |    `158`    | 6 logical trade-match routes (7 decorators including `""` alias) with router-level `get_current_user` dependency                                                                                                      |
+| [`backend/routers/clients.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/routers/clients.py)                                     |    `61`     | `/api/v1/clients/pan/{pan}` Client 360° lookup with automatic `LOOKUP_CLIENT_PAN` audit logging                                                                                                                       |
+| [`backend/repositories/client_identity_repo.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/repositories/client_identity_repo.py) |    `25`     | `ClientIdentityRepository` PAN & search queries                                                                                                                                                                       |
+| [`backend/repositories/client_demat_repo.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/repositories/client_demat_repo.py)       |    `26`     | `ClientDematRepository` beneficiary demat queries                                                                                                                                                                     |
+| [`backend/repositories/trade_matches_repo.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/repositories/trade_matches_repo.py)     |    `267`    | `TradeMatchesRepository` (`_pan_token` SHA-256 deterministic 12-digit integer hashing over `counterparty_trade_pairs`)                                                                                                |
+| [`backend/schemas/`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/schemas/__init__.py) (`4` files)                                  | `357` total | Pydantic schemas: `common.py` (`123`), `trade_matches.py` (`125`), `clients.py` (`51`), `__init__.py` (`58`)                                                                                                          |
+| [`backend/services/surveillance_service.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/services/surveillance_service.py)         |   `1310`    | Main orchestration layer: DB loading, LRU cache, date resolution, dilution lookups, watchlist & detail computation, shareholder metrics, participant forensics, shareholding breakdown, corporate actions, CSV upload |
+| [`backend/services/excel_exporter.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/services/excel_exporter.py)                     |   `1418`    | `ExcelDossierExporter` building 5-worksheet `.xlsx` compliance dossier with Excel formulas (`=SUM`, `=AVERAGE`, `=D*(E*20)`)                                                                                          |
+| [`backend/services/auth_service.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/services/auth_service.py)                         |    `226`    | Authentication, audit logging, user creation, role update, and toggle with last-active-Admin lockout protection                                                                                                       |
+| [`backend/services/trade_matches_service.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/services/trade_matches_service.py)       |    `102`    | Paginated trade match, wash summary, algo breakdown, and participant query wrapper                                                                                                                                    |
+| [`backend/services/market_calendar_service.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/services/market_calendar_service.py)   |    `67`     | Static 2026 JSON holiday & weekend trading status lookup                                                                                                                                                              |
+| [`backend/services/client_service.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/services/client_service.py)                     |    `66`     | Client 360° profile assembler joining KYC, demat accounts, and active `ParticipantDailyTrade.trading_member_id`                                                                                                       |
 
 ---
 
-### 4.3 Bilateral Matched Pair Ingestion Pipeline (`scripts/ingest_pan_pairs.py`)
+## 4. ETL Ingestion Pipelines & Zero-Dummy Data Hygiene
 
-To evaluate counterparty collusion, synchronized trading, circular flow loops, and bilateral concentration, [`scripts/ingest_pan_pairs.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/scripts/ingest_pan_pairs.py) processes official exchange matched trade pair feeds:
-- `PAN_PAIR_GUJRAFFIA.xlsx`: **2,713 matched trade pairs** spanning October 14 – October 21, 2025.
-- `PAN_PAIR_SKMEGGPROD.xlsx`: **3,987 matched trade pairs** for the November 03, 2025 alert session.
-- Cumulative total: **6,700 genuine bilateral matched trade records** ingested into `counterparty_trade_pairs` (100% genuine exchange data; all prior synthetic base pairs purged).
+### 4.1 Universal Market EOD & Baseline Ingestion ([`scripts/ingest_market_eod.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/scripts/ingest_market_eod.py))
 
-```
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│             BILATERAL PAN PAIR INGESTION PIPELINE (scripts/ingest_pan_pairs.py)        │
-└───────────────────────────────────────────┬────────────────────────────────────────────┘
-                                            │
-                                            ▼
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│ 1. TRANSACTIONAL PURGE OF SYNTHETIC RECORDS & DUMMY SCRIPS                             │
-│    - Wipes obsolete dummy test tickers (ALPHATECH, NOVAENERGY, ORBITCEM, etc.)         │
-│    - Wipes legacy uncalibrated pair records for target scrips                          │
-└───────────────────────────────────────────┬────────────────────────────────────────────┘
-                                            │
-                                            ▼
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│ 2. SCHEMA AUTO-MIGRATION FOR DUAL-LOGIC LTP PUSH                                       │
-│    - Validates presence of `pairwise_ltp_push_value_logic_2` in SQLite catalog         │
-│    - Executes ALTER TABLE if needed, ensuring 16-column physical table consistency     │
-└───────────────────────────────────────────┬────────────────────────────────────────────┘
-                                            │
-                                            ▼
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│ 3. COUNTERPARTY KYC REGISTRATION & BATCH INSERT                                        │
-│    - Registers missing buyer/seller PANs into `client_identity_master`                 │
-│    - Computes matched volume, matched turnover, and stores Logic 1 and Logic 2 push    │
-│    - Flags same-broker crossing (`buyer_tm_id == seller_tm_id`)                       │
-└────────────────────────────────────────────────────────────────────────────────────────┘
-```
+Processes `.xlsx`, `.xls`, `.csv`, `.parquet`, and `.feather` exchange feeds (CLI positional paths, directories, or defaults `result_part1.xlsx` + `result_part2.xlsx`, plus `--wipe`/`--fresh` and `--db` options):
 
-1. **Dual-Logic Pairwise LTP Push Handling**:
-   - The exchange data feed supplies two distinct methodologies for calculating pairwise LTP push:
-     - **Logic 1 (`pairwise_ltp_push_value`)**: LTP price differential contributed by trades directly between Buyer and Seller.
-     - **Logic 2 (`pairwise_ltp_push_value_logic_2`)**: Alternative price push methodology incorporating weighted aggressor volumes.
-   - Both metrics are preserved side-by-side in `counterparty_trade_pairs` (columns 12 and 13).
-   - **Active Surveillance Policy**: In the active surveillance engine and UI tables, pairwise LTP push values are intentionally **ignored** to eliminate statistical noise; the platform prioritizes **genuine matched volume, matched turnover value, and pairwise volume share %** to detect concentration and collusion with 100% empirical rigor.
-2. **Wash Trade & Synchronized Execution Detection**:
-   - Identifies internal broker matches where `buyer_tm_id == seller_tm_id`, setting `is_same_broker_wash = 1`.
-   - Provides matched volumes for engine DFS circular trading cycle detection ($A \to B \to C \to A$) and Trade Reversal Ratio (RTR) calculations.
+1. **Flexible Column Aliasing (`COLUMN_ALIASES`)**: Case-insensitive resolution mapping raw exchange headers (e.g., `SCRIP_SYMBOL` / `TICKER` -> `symbol`, `TOTTRDQTY` -> `total_traded_quantity`, `TOTTRDVAL` -> `total_traded_value`, `DELIV_QTY` -> `delivery_quantity`, `UPPER_BAND` -> `upper_circuit_limit`) into canonical schema columns.
+2. **OHLC & Nullable Field Hygiene**: Coerces missing OHLC values to `close_price`, computes fallback `total_traded_value = qty * close`, keeps missing `delivery_quantity` as `NULL` (so live `daily_market_eod.delivery_quantity` remains `NULL` for `333,974 / 333,974` rows), deduplicates on `(symbol, trade_date)` keeping `"last"`.
+3. **Rolling Baseline Computation (`calculate_baselines`)**: Sorts strictly by `["symbol", "trade_date"]` and computes `.droplevel(0)` aligned columns for **`market_baseline_stats`**:
+   - `base_price_180d = close_price.shift(180).fillna(first_close)`
+   - `baseline_volume_mean` = rolling `180`-row mean (`min_periods=1`) of `total_traded_quantity` _(raw daily volume — note difference vs runtime 15D rolling mean Z-score baseline described in §12.2 & §12.3)_
+   - `baseline_volume_std` = rolling `180`-row std (`min_periods=2`, `fillna(0.0)`) of `total_traded_quantity`
+   - `return_mean_180d` = rolling `180`-row mean (`min_periods=1`) of `daily_return`
+   - `return_std_180d` = rolling `180`-row std (`min_periods=2`, `fillna(0.02)`) of `daily_return`
+   - `peak_high_180d` = rolling `180`-row max (`min_periods=1`) of `day_high_price`
+     _(Note on incremental ingestion: because `calculate_baselines()` operates only on the newly loaded input DataFrame without querying prior SQLite sessions, incremental small-batch uploads compute truncated rolling windows unless combined with trailing `180+` history.)_
+4. **Atomic SQLite Write & Calendar Sync**: Creates unique index `uk_market_baseline_stats_sym_date`, performs idempotent `ON CONFLICT(symbol, trade_date) DO UPDATE` upserts into `daily_market_eod` and `market_baseline_stats`, inserts distinct ingested dates into `trading_session_calendar` (`is_trading_day = 1`), and runs `ANALYZE;`.
 
----
+### 4.2 Participant Execution & PAN Classification ([`scripts/ingest_client_data.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/scripts/ingest_client_data.py))
 
-## 5. PVASF Core Surveillance Engine & Scoring Algorithms
+Loads `client_data.xlsx` into `client_identity_master` (`58,897` rows) and `participant_daily_trades` (`58,898` rows across `TDPOWERSYS`, `SKMEGGPROD`, `GUJRAFFIA`):
 
-The composite risk score is evaluated as:
+1. **Deterministic Proprietary Omnibus PANs**: Rows missing `client_pan` receive deterministic `"PROP" + tm_id.zfill(5) + "P"` and `"PROPRIETARY TRADING POOL - TM {tm_id}"`.
+2. **PAN 4th-Character Tax Classification (`classify_entity`)**: Maps character index `3` of uppercase PAN: `P -> INDIVIDUAL`, `C -> CORPORATE`, `H -> HUF`, `F -> PARTNERSHIP_LLP`, `T -> TRUST`, `A -> AOP`, `B -> BOI`, `G -> GOVERNMENT`, `J -> ARTIFICIAL_JURIDICAL`, `L -> LOCAL_AUTHORITY`; overrides to `PROPRIETARY` when `cat == "0"` or PAN starts with `"PROP"`.
+3. **Zero Fabricated Demographics or Trade Counts**:
+   - Registers KYC rows into `client_identity_master` with `residential_city = NULL`, `registration_date = min(trade_date)`, `risk_profile_grade = 'STANDARD'`.
+   - Explicitly executes `DELETE FROM client_demat_accounts;` keeping depository accounts empty until NSDL/CDSL feeds are connected.
+   - Computes `same_broker_wash_quantity = minimum(Buy, Sell)` when both `Buy > 0` and `Sell > 0`, and sets `buy_trade_count = 0`, `sell_trade_count = 0` unless genuine exchange counts exist in the feed.
 
-$$\text{Score}_{\text{Final}} = \sum_{i=1}^{5} w_i \times \left( \frac{\text{Score}_i}{5.0} \right)$$
+### 4.3 Bilateral Matched Trade Pairs ([`scripts/ingest_pan_pairs.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/scripts/ingest_pan_pairs.py))
 
-Where parameter scores $\text{Score}_i \in \{0, 1, 3, 5\}$ and active weights $\sum w_i = 100\%$:
+Loads `PAN_PAIR_GUJRAFFIA.xlsx` (`2,713` rows spanning `2025-10-14`..`2025-10-21`) and `PAN_PAIR_SKMEGGPROD.xlsx` (`3,987` rows for `2025-11-03`) totaling **6,700 genuine bilateral pairs**:
 
-| Metric # | Parameter Name | Evaluation Formula | Initial Weight | Active Calibrated Weight ($w_i$) | Scoring Thresholds (0, 1, 3, 5) |
-| :--- | :--- | :--- | :--- | :---: | :--- |
-| **Metric 1** | Price Rise % | $\frac{\text{High}_{15\text{D}} - P_{T-180, \text{adj}}}{P_{T-180, \text{adj}}} \times 100$ | 25% | **20.0%** | $<15\% \to 0$<br/>$15\text{--}75\% \to 1$<br/>$76\text{--}150\% \to 3$<br/>$>150\% \to 5$ |
-| **Metric 2** | Price Z-Score | $Z = \frac{\bar{R}_{15\text{D}} - \mu_{R, 180\text{D}}}{\sigma_{R, 180\text{D}}}$<br/>$\text{Mod } Z = 0.6745 \frac{\bar{R}_{15\text{D}} - \text{Med}}{\text{MAD}}$ | 20% | **20.0%** | $Z < 1.645 \to 0$<br/>$Z \ge 1.645 \to 1$<br/>$Z \ge 2.33 \to 3$<br/>$Z \ge 3.09 \to 5$ |
-| **Metric 3** | Volume Z-Score | $Z = \frac{\bar{V}_{15\text{D}} - \mu_{V, 180\text{D}}}{\sigma_{V, 180\text{D}}}$<br/>$\text{Mod } Z = 0.6745 \frac{\bar{V}_{15\text{D}} - \text{Med}}{\text{MAD}}$ | 25% | **20.0%** | $Z < 1.645 \to 0$<br/>$Z \ge 1.645 \to 1$<br/>$Z \ge 2.33 \to 3$<br/>$Z \ge 3.09 \to 5$ |
-| **Metric 4** | Upper Circuit Persistence | $\sum_{t=T-14}^{T} \mathbb{I}\left( \frac{\text{High}_t - \text{Close}_{t-1}}{\text{Close}_{t-1}} \ge 0.90 \times \text{Band}_t \right)$ | 15% | **20.0%** | $0\text{--}2\text{d} \to 0$<br/>$3\text{--}5\text{d} \to 1$<br/>$6\text{--}9\text{d} \to 3$<br/>$\ge 10\text{d} \to 5$ |
-| **Metric 5** | 180D New High Breakouts | $\sum_{t=T-14}^{T} \mathbb{I}\left( \text{High}_t > \max_{k=t-180}^{t-1} \text{High}_k \right)$ | 15% | **20.0%** | $0\text{d} \to 0$<br/>$1\text{--}4\text{d} \to 1$<br/>$5\text{--}9\text{d} \to 3$<br/>$\ge 10\text{d} \to 5$ |
+1. **Schema Check & Synthetic Purge**: Verifies/adds `pairwise_ltp_push_value_logic_2`, purges `DUMMY_SCRIPS` (`ALPHATECH`, `NOVAENERGY`, `ORBITCEM`, `ZENITHBIO`, plus 11 blue-chip tickers) and clears prior target rows for `GUJRAFFIA` and `SKMEGGPROD`.
+2. **Dual-Logic Preservation, Zero Active Scoring Noise**: Stores both Logic 1 (`pairwise_ltp_push_value`) and Logic 2 (`pairwise_ltp_push_value_logic_2`) columns, registers missing buyer/seller PANs into `client_identity_master`, flags `is_same_broker_wash = (buyer_tm_id == seller_tm_id)` (`179` rows in `SKMEGGPROD`, `55` rows in `GUJRAFFIA`), and sets `algo_execution_flag = 0`. Runtime participant forensics intentionally ignores pairwise LTP push columns to avoid thin-liquidity statistical noise.
 
-#### Algorithmic Resolution Details:
-- **Metric 1 (Dilution Normalization)**: Baseline price $P_{T-180, \text{adj}} = \max(P_{T-180} \times \text{dilution\_multiplier}, 10^{-4})$. For listings with $<181$ trading sessions, $P_{T-180}$ automatically resolves to the earliest available closing session ($t_0$), eliminating index out-of-bound errors.
-- **Metric 2 & 3 (Gaussian & Modified Z-Scores)**: Background distributions $\mu$ and $\sigma$ evaluate the preceding rolling 15-day averages over the 180-day baseline window ($\sigma \ge 10^{-6}$). The engine also evaluates the robust Modified Z-Score ($\text{Mod } Z = 0.6745 \times \frac{X - \text{Median}}{\text{MAD}}$) to provide median-anchored anomaly detection immune to single extreme outliers. The engine exposes exact Gaussian anomaly thresholds: $95^{\text{th}}$ percentile ($+1.645\sigma$), $99^{\text{th}}$ percentile ($+2.33\sigma$), and $99.9^{\text{th}}$ percentile ($+3.09\sigma$).
-- **Metric 4 (Dynamic Empirical Price Band Resolution)**: Checks for empirical daily upper circuit limits in `daily_market_eod` ($\text{Band}_t = \frac{\text{UpperCircuitLimit}_t - \text{PrevClose}_t}{\text{PrevClose}_t}$). If daily limit feeds are absent, estimates band tiers (2%, 5%, 10%, or 20%) based on the historical 99th percentile high move.
-- **Metric 5 (Strict Rolling Peak High Breakout)**: Evaluates strict inequality $\text{High}_t > \max_{k=t-180}^{t-1} \text{High}_k$ against the prior rolling peak with $\text{min\_periods} = \min(15, \text{lookback})$.
+### 4.4 Exchange Sample & Production Packaging ([`scripts/generate_sample_data_package.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/scripts/generate_sample_data_package.py))
 
-### 5.1 Active Calibrated Configuration (Audit Log #108 Aligned)
+Exports **13 domain tables** (intentionally excluding internal auth/audit tables `portal_user_accounts` and `compliance_audit_logs`) into:
 
-The operational surveillance environment operates under the **Calibrated Equal-Weight Scoring Configuration** aligned with official Compliance Audit Record #108:
-- **Balanced 20% Allocation Across All 5 Parameters**:
-  Each surveillance dimension contributes equally ($20.0\%$) to the composite score:
-  - Price Rise %: $w_1 = 20.0\%$
-  - Price Z-Score: $w_2 = 20.0\%$
-  - Volume Z-Score: $w_3 = 20.0\%$
-  - Upper Circuit Band Persistence: $w_4 = 20.0\%$
-  - 180-Day New High Breakouts: $w_5 = 20.0\%$
-- **Calibrated Triage Cutoff Threshold**:
-  The alert cutoff is set to $\mathbf{60.0}$ points (elevated from the legacy 15.0 development baseline). A threshold of $60.0$ requires a scrip to exhibit multiple concurrent severe statistical anomalies (e.g., extreme volume surge + upper circuit lockouts + sustained 180-day price breakout) before generating a regulatory alert, effectively suppressing false positives while highlighting high-conviction market manipulation.
-- **Dynamic Risk Tiering & Status Mapping**:
-  The platform dynamically partitions all analyzed scrips into 3 operational risk tiers evaluated relative to the active threshold ($\text{Cutoff} = 60.0$):
-  $$\text{Medium Threshold} = \max\left(10, \text{round}(\text{Threshold} \times 0.6)\right) \quad (= 36.0 \text{ when Threshold } = 60.0)$$
-  - **High Risk**: $\text{Composite Score} \ge \text{Threshold}$ ($\ge 60.0$) $\to$ Triage Watchlist Alert Trigger (`Open`, rose)
-  - **Medium Risk**: $\text{Medium Threshold} \le \text{Composite Score} < \text{Threshold}$ ($36.0\text{--}59.9$) $\to$ Active Review (`Under review`, amber)
-  - **Low Risk**: $\text{Composite Score} < \text{Medium Threshold}$ ($< 36.0$) $\to$ Routine Baseline (`Normal`, emerald)
-  - **All Risks**: Total universe of listed securities analyzed (slate)
-
-### 5.2 Model Configuration Persistence & Recovery Engine (`model_config.json`)
-
-To ensure that parameter adjustments and threshold calibrations survive application restarts, container redeployments, and host reboots, the backend implements a **Dual-Tier State Persistence & Recovery Engine**:
-
-1. **Persistent State File (`backend/db/model_config.json`)**:
-   All active weights and thresholds are stored on disk in a structured JSON envelope:
-   ```json
-   {
-     "weights": {
-       "price_rise": 20.0,
-       "price_z": 20.0,
-       "volume_z": 20.0,
-       "band_persistence": 20.0,
-       "new_high": 20.0
-     },
-     "threshold": 60.0,
-     "updated_at": "2026-10-08T11:22:20.454246"
-   }
-   ```
-2. **Three-Tier Fallback Lifecycle (`_load_persisted_config`)**:
-   - **Tier 1 (Disk File)**: Reads `backend/db/model_config.json`. If valid, loads weights and threshold immediately.
-   - **Tier 2 (Audit Log Recovery)**: If the JSON file is missing or corrupted, queries `compliance_audit_logs` for the most recent `RECALIBRATE_MODEL` or `UPDATE_MODEL_WEIGHTS` action, parses the logged narrative, and restores state.
-   - **Tier 3 (Calibrated Defaults)**: If no audit records exist, falls back to equal 20% weights and 60.0 threshold.
-3. **Atomic Admin Calibration Endpoint (`POST /api/v1/surveillance/weights`)**:
-   - Enforces RBAC `Admin` privileges.
-   - Validates that weights sum to $100.0\% \pm 0.01\%$.
-   - Atomically updates the in-memory singleton.
-   - Writes the updated JSON structure to `backend/db/model_config.json`.
-   - Records an immutable audit entry in `compliance_audit_logs` capturing officer username, previous weights, new weights, and client IP.
-4. **Zero-Downtime Hot-Reloading (`GET /api/v1/surveillance/weights`)**:
-   - Provides real-time read access to active weights and threshold for Next.js Settings sliders and KPI badges without requiring backend restarts.
+- Individual CSVs inside `PVASF_Sample_Data_Package/sample_data_feeds/*.csv`
+- `PVASF_Sample_Data_Package/PVASF_Sample_Data_Package.xlsx` (bounded sample rows), `~/Downloads/PVASF_Sample_Data.xlsx`, and `PVASF_Sample_Data_Package.zip` (`1.3M`)
+- `PVASF_Production_Full_Data.xlsx` (`984K`, full dump across populated tables)
 
 ---
 
-## 6. Participant Conduct Audit, Forensic Intelligence & Client 360°
+## 5. Core PVASF Surveillance Engine & Scoring Model
 
-When an investigator opens the forensic workspace for a shortlisted scrip, the backend executes 7 specialized algorithmic audits across client trade aggregates and links them directly to the Client 360° Demographics Intelligence drawer:
+All statistical scoring lives in [`SurveillanceEngine`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/pv_alert_surveillance.py#L243) within [`pv_alert_surveillance.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/pv_alert_surveillance.py) (`1,225` lines). Every evaluated scrip must satisfy `len(df) >= min_required` where `min_required = recent_days + 5` (default `20` sessions), and uses `effective_lookback = min(lookback_days, max(5, len(df) - recent - 1))`.
 
-1. **Gross Positive & Gross Negative LTP Contribution ("Price Pusher & Suppressor" Metrics)**:
-   - Quantifies aggressive orders lifting the ask or hitting the bid:
-     $$\text{Gross Positive LTP}_i = \sum_{15\text{D}} \text{gross\_positive\_ltp\_value}_i$$
-     $$\text{Gross Negative LTP}_i = \sum_{15\text{D}} \text{gross\_negative\_ltp\_value}_i$$
-     $$\text{Net LTP}_i = \text{Gross Positive LTP}_i - \text{Gross Negative LTP}_i$$
-   - **Dual Contribution Metrics**:
-     - **Participant LTP Share (`contribution`)**: Evaluates the participant's proportion of total positive (or negative) LTP pushed by all active participants during the 15-day window:
-       $$\text{Contribution \%} = \frac{\text{PosContVal}_i}{\sum_j \text{PosContVal}_j} \times 100 \quad \left(\text{or } \frac{\text{NegContVal}_i}{\sum_j \text{NegContVal}_j} \times 100\right)$$
-     - **Scrip Movement Contribution (`scrip_movement_contribution_pct`)**: Measures the participant's LTP push relative to the net 15-day scrip price movement ($\Delta P_{15\text{D}} = P_{\text{latest}} - P_{\text{baseline}}$), computed when $\Delta P_{15\text{D}} > 0.05$:
-       $$\text{Scrip Movement Contribution \%} = \frac{\text{PosContVal}_i}{\Delta P_{15\text{D}}} \times 100$$
-   - Displayed in two dedicated 4-column tables: **Gross Positive LTP Contribution** (entities aggressively lifting ask prices, $+₹$) and **Gross Negative LTP Contribution** (entities aggressively hitting bid prices, $-₹$). Resolves legal entity names from `client_identity_master` (`client_legal_name`) alongside client PANs. Enforces proportional column distribution (`colWidths={["35%", "21%", "22%", "22%"]}`, `minWidth="min-w-[500px]"`, `w-full overflow-x-auto`):
-     - **Column 1 (`PAN Holder Name`)**: Expanded responsive truncation (`max-w-[170px] sm:max-w-[210px] xl:max-w-[240px]`) with full-name hover tooltip (`title`), eliminating premature truncation for corporate entities.
-     - **Column 2 (`Client PAN`)**: Monospace interactive button with UserCircle icon, triggering the Client 360° Demographics drawer on click.
-     - **Column 3 (`LTP Push (+₹)` / `LTP Pull (-₹)`)**: Streamlined header preventing header bloat while retaining complete SEBI price-pusher/suppressor definitions in interactive `InfoTooltip`.
-     - **Column 4 (`Contribution %`)**: Compact visual progress bar with tabular-num percentage share (`+X.XX%` / `-X.XX%`), protected from border clipping.
-2. **Volume Share Dominance ("Cornering" Metric)**:
-   - Identifies entities controlling a disproportionate percentage of total exchange turnover:
-     $$\text{Volume Share \%} = \frac{\sum_{15\text{D}} (\text{Buy Volume}_i + \text{Sell Volume}_i)}{\max\left(1.0, 2 \times \sum_{15\text{D}} \text{Total Exchange Volume}\right)} \times 100$$
-   - **Gross Trade Legs Denominator**: The denominator represents $2 \times \text{Total Exchange Volume}$ because each executed trade on the exchange comprises two distinct legs (one buyer leg and one seller leg). Normalizing by total market legs ensures an accurate measure of market dominance without exceeding 100%.
-3. **Counterparty Pair Concentration ("Collusion" Metric)**:
-   - Evaluates bilateral matched turnover ($PAN_A \leftrightarrow PAN_B$) from `counterparty_trade_pairs` to uncover synchronized trading partnerships. The UI renders matched legal entity names (`n1 ⇄ n2`), PAN badges (`p1 ⇄ p2`), matched volume, and volume share %.
-   - **Pairwise LTP Push Status**: The underlying schema stores both `pairwise_ltp_push_value` (Logic 1) and `pairwise_ltp_push_value_logic_2` (Logic 2) for complete upstream provenance. However, both metrics are intentionally **ignored** in the active triage scoring engine and UI display tables to prioritize empirical matched volume and volume share %, avoiding statistical artifacts from thin liquidity.
-4. **Trade Reversal Ratio (RTR / "Synchronized Reversal" Metric)**:
-   - Measures shares passed back and forth between two accounts without genuine beneficial ownership transfer:
-     $$\text{RTR} = \left[ \frac{2 \times \min(V_{A \to B}, V_{B \to A})}{V_{A \to B} + V_{B \to A}} \right] \times 100$$
-   - Exported in the institutional Excel dossier (`Participant_Surveillance` worksheet).
-5. **Circular Trading Loops ("Cycle Detection" Algorithm)**:
-   - Employs a directed graph Depth-First Search (DFS) algorithm detecting closed loops of length 3 to 5 ($A \to B \to C \to A$) with canonical rotation deduplication and rotated bottleneck volume calculation:
-     $$V_{\text{bottleneck}} = \min(e_1, e_2, \dots, e_k)$$
-   - Analyzed by backend algorithms and exported in the Excel dossier.
-6. **Realized P&L — Top Trading Beneficiaries ("Profit Extraction" Metric)**:
-   - **Active Production Logic (Clean Closed-Trade Realization)**:
-     To eliminate false positives on genuine retail long-term investors (who buy and hold without selling), the engine strictly requires round-trip trading activity ($\text{Buy Volume} > 0 \land \text{Sell Volume} > 0$):
-     $$\text{Matched Vol} = \min(\text{Buy Qty}, \text{Sell Qty})$$
-     $$\text{Realized PnL} = \text{Matched Vol} \times \left( \frac{\text{Sell Value}}{\text{Sell Qty}} - \frac{\text{Buy Value}}{\text{Buy Qty}} \right)$$
-     Ranked descending to identify participants who successfully extracted cash profits during the surveillance window. Displayed in Row 3 of the Participants tab with macro-scale badges (`+₹X.XX Cr` / `+₹X.XX L`).
-   - **Future Scope / Surveillance Roadmap (Position Accumulator Intelligence)**:
-     Dedicated subsystem to track unclosed open positions ($\text{Sell Volume} = 0$) held by syndicate accumulators prior to the dump phase. Will incorporate float concentration filters ($> 5\%$ of total window volume) and a dedicated "Accumulators" toggle to prevent conflating genuine retail long-term holders with manipulative accumulators.
-7. **Same-Broker Wash Trade Identification**:
-   - Flags internal broker crossing when the buying and selling Trading Member tokens match (`buyer_tm_id == seller_tm_id`).
-8. **Client 360° Identity Resolution & Demat Intelligence**:
-   - Cross-references exchange client PANs against `client_identity_master` (legal entity name, UCC, entity type, registration date, risk grade) and depository records in `client_demat_accounts` (depository ID, DP account number, joint holders, active Power of Attorney status, and masked bank accounts).
-   - **Dynamic Trading Member Resolution**: Dynamically resolves the Trading Member ID (`tm_id`) in `ClientService.get_client_by_pan()` by querying `ParticipantDailyTrade.trading_member_id` where `client_pan == clean_pan` and `trading_member_id.isnot(None)`.
-   - Fully interactive in the Next.js frontend via an institutional slide-over drawer triggered by clicking any client PAN across all forensic tables.
+### 5.1 Exact Mathematical Formulations & 5-Parameter Thresholds
+
+$$\text{Composite Risk Score} = \text{round}\!\left(\sum_{i=1}^{5} \frac{w_i \times \text{Score}_i}{5.0},\; 2\right), \quad \text{Score}_i \in \{0, 1, 3, 5\}, \quad \sum_{i=1}^{5} w_i = 100.0$$
+
+|   #   | Parameter Key      | Exact Engine Formula (`SurveillanceEngine.calculate_core_metrics`)                                                                                                                                                                                                              | Active Weight $w_i$ | Tier Scoring Boundaries ($\text{Score}_i$)                                                              |
+| :---: | :----------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :-----------------: | :------------------------------------------------------------------------------------------------------ |
+| **1** | `price_rise`       | $\displaystyle \text{PriceRise\%} = \frac{\max_{t \in [T-R+1, T]}(\text{High}_t) - P_{\text{base}}}{\max(10^{-4},\; P_{\text{base}})} \times 100$ <br/> where $P_{\text{base}} = \text{Close}_{\max(0,\, N - (180+1))} \times \text{dilution\_multiplier}$                      |       `20.0%`       | `< 15%` -> `0`<br/>`15% <= pct <= 75%` -> `1`<br/>`75% < pct <= 150%` -> `3`<br/>`pct > 150%` -> `5`    |
+| **2** | `price_z`          | Let $X_t = \frac{1}{R}\sum_{j=t-R+1}^{t} \left(\frac{\text{Close}_j - \text{Close}_{j-1}}{\text{Close}_{j-1}} \times 100\right)$<br/>$\displaystyle Z_P = \frac{X_{\text{latest}} - \mu(X_{\text{bg}})}{\sigma(X_{\text{bg}})}$, $\quad \text{bg} = [-(L_{\text{eff}}+1) : -1]$ |       `20.0%`       | `< 1.645` -> `0`<br/>`>= 1.645` -> `1` (95th)<br/>`>= 2.33` -> `3` (99th)<br/>`>= 3.09` -> `5` (99.9th) |
+| **3** | `volume_z`         | Let $V_t = \frac{1}{R}\sum_{j=t-R+1}^{t} \text{Volume}_j$<br/>$\displaystyle Z_V = \frac{V_{\text{latest}} - \mu(V_{\text{bg}})}{\sigma(V_{\text{bg}})}$, $\quad \text{bg} = [-(L_{\text{eff}}+1) : -1]$                                                                        |       `20.0%`       | `< 1.645` -> `0`<br/>`>= 1.645` -> `1` (95th)<br/>`>= 2.33` -> `3` (99th)<br/>`>= 3.09` -> `5` (99.9th) |
+| **4** | `band_persistence` | $\displaystyle \text{BandHitDays} = \sum_{t=T-R+1}^{T} \mathbb{I}\!\left(\frac{\text{High}_t - \text{Close}_{t-1}}{\text{Close}_{t-1}} \ge 0.90 \times \text{Band}_t\right)$                                                                                                    |       `20.0%`       | `0–2 days` -> `0`<br/>`3–5 days` -> `1`<br/>`6–9 days` -> `3`<br/>`>= 10 days` -> `5`                   |
+| **5** | `new_high`         | $\displaystyle \text{NewHighDays} = \sum_{t=T-R+1}^{T} \mathbb{I}\!\left(\text{High}_t > \max_{k=t-L_{\text{eff}}}^{t-1} \text{High}_k\right)$, `min_periods = min(15, L_eff)`                                                                                                  |       `20.0%`       | `0 days` -> `0`<br/>`1–4 days` -> `1`<br/>`5–9 days` -> `3`<br/>`>= 10 days` -> `5`                     |
+
+_Note:_ $R = \text{recent\_days}$ (`15` default), $L = \text{lookback\_days}$ (`180` default), $L_{\text{eff}} = \min(180, \max(5, N - R - 1))$, and `zscore_stats()` returns `0.0` if `sigma < 1e-6` or fewer than `2` background observations exist.
+
+### 5.2 Dilution Normalization, Empirical Circuit Bands & Gaussian/MAD Outliers
+
+1. **Corporate Action Dilution Adjustment (`_get_dilution_multiplier`)**:
+   Queries `price_dilution_factors` (`split_multiplier`, default `1.0`) scoped to `valid_from_date <= cutoff` and `valid_thru_date >= cutoff`. Adjusted base price equals `max(close_t180 * dilution_multiplier, 1e-4)` (if `close_t180 == 0`, fallback `1e-4`). Note that `get_scrips_summary()` / `get_scrip_detail()`'s UI headline `summary.price_change_pct` compares `latest_close` vs `close_{t-180} * dilution_multiplier`, whereas Metric 1 (`price_rise_pct`) compares **`last15_high`** (`High` max in window) vs adjusted `close_{t-180}`.
+2. **Daily Empirical Circuit Bands vs. 99th-Quantile Fallback (`compute_daily_event_flags`)**:
+   - First inspects whether empirical `"Band"` column (populated by `EODSurveillanceService._assign_empirical_band()` as `(UpperCircuitLimit - PrevClose) / PrevClose`) or raw `(UpperCircuitLimit, PrevClose)` pairs have at least `recent` valid rows (`>= 15`).
+   - Any individual `NaN` rows within `daily_bands` are filled with the fallback quantile tier derived from the 99th percentile (`q=0.99`) of historical intraday high returns `(High_t - Close_{t-1}) / Close_{t-1}`: `<= 0.03 -> 2%`, `<= 0.075 -> 5%`, `<= 0.15 -> 10%`, else `20%`.
+   - `resolved_band` equals the most recent non-null band value (`last_valid_band.iloc[-1]`).
+3. **Dual Parametric + Robust Outlier Diagnostics**:
+   Alongside standard Gaussian Z-scores and exact threshold prices/volumes ($\mu + \{1.645, 2.33, 3.09\} \times \sigma$), `calculate_core_metrics()` calculates the Median-Absolute-Deviation Modified Z-Score:
+   $$\text{Mod } Z = 0.6745 \times \frac{X_{\text{latest}} - \text{Median}(X_{\text{bg}})}{\text{Median}\!\left(|X_{\text{bg}} - \text{Median}(X_{\text{bg}})|\right)} \quad (\text{or } 0.0 \text{ if } \text{MAD} < 10^{-6})$$
+
+### 5.3 Composite Score, Dynamic Risk Tiering & Active Calibration ([`backend/db/model_config.json`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/db/model_config.json))
+
+- Active configuration persisted in [`backend/db/model_config.json`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/db/model_config.json):
+  - `weights`: `{"price_rise": 20.0, "price_z": 20.0, "volume_z": 20.0, "band_persistence": 20.0, "new_high": 20.0}`
+  - `threshold`: `60.0` (updated `2026-11-03T10:29:02.829834+00:00`)
+- Dynamic Risk & Status assignment in [`_risk_and_status()`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/services/surveillance_service.py#L478-L485):
+  - `med_thresh = max(10.0, round(threshold * 0.6))` (`= 36.0` when `threshold = 60.0`)
+  - `score >= threshold` (`>= 60.0`) -> `risk = "High"`, `status = "Open"`, `watchlist = True`
+  - `med_thresh <= score < threshold` (`36.0–59.99`) -> `risk = "Medium"`, `status = "Under review"`, `watchlist = False`
+  - `score < med_thresh` (`< 36.0`) -> `risk = "Low"`, `status = "Normal"`, `watchlist = False`
+
+### 5.4 Three-Tier Configuration Recovery & Standalone CLI Pipeline
+
+- **Configuration Boot Recovery (`_load_persisted_config`):**
+  1. **Tier 1 (Disk JSON):** Reads `backend/db/model_config.json`.
+  2. **Tier 2 (Immutable Audit Recovery):** If missing/corrupt, queries latest `SysAuditLog` with `action == "UPDATE_MODEL_WEIGHTS"` (`compliance_audit_logs`), parses `thresholds? (val)` via regex and `model weights ({...})` via `ast.literal_eval`, then re-writes `model_config.json`.
+  3. **Tier 3 (Code Defaults):** Falls back to `SurveillanceConfig()` (`20.0%` equal weights, `threshold = 60.0`).
+- **Standalone CLI Runner (`pv_alert_surveillance.py:run_pipeline` & `main()`):** Supports headless execution against CSV files (`--prices`, `--bands`, `--shareholding`, `--announcements`, `--trades`, `--threshold`, `--export`), printing ASCII score dashboards (`print_dashboard`) without FastAPI or SQLite.
 
 ---
 
-## 7. Complete 15-Table Database Schema & Physical Data Dictionary
+## 6. Participant Forensics, Graph Loops, Client 360° & Trade Matches
 
-The physical regulatory data warehouse comprises **15 standardized relational tables (158 columns total)** organized across 8 functional surveillance modules:
+### 6.1 Six-Pillar Participant Conduct Forensics ([`analyze_participants`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/pv_alert_surveillance.py#L553) & [`get_scrip_participants`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/services/surveillance_service.py#L891))
 
-```
-┌──────────────────────────────────────────────────────────────────────────────────────────┐
-│                                 15-TABLE DATA WAREHOUSE                                  │
-├──────────────────────────┬───────────────────────────┬──────┬────────────────────────────┤
-│ Module                   │ Table Name                │ Cols │ Key Surveillance Role      │
-├──────────────────────────┼───────────────────────────┼──────┼────────────────────────────┤
-│ 1. Client KYC & Demat    │ client_identity_master    │  7   │ Legal entity KYC & UCC     │
-│                          │ client_demat_accounts     │  9   │ Depository BO accounts, DP │
-├──────────────────────────┼───────────────────────────┼──────┼────────────────────────────┤
-│ 2. Scrip Master & Prices │ daily_market_eod          │ 20   │ Consolidated OHLCV, bands  │
-│                          │ market_baseline_stats     │  9   │ 180D mean, vol, std dev    │
-├──────────────────────────┼───────────────────────────┼──────┼────────────────────────────┤
-│ 3. Participant Conduct   │ participant_daily_trades  │ 17   │ Client trades, LTP impact  │
-├──────────────────────────┼───────────────────────────┼──────┼────────────────────────────┤
-│ 4. Counterparty Network  │ counterparty_trade_pairs  │ 16   │ Matched pairs, wash trades │
-├──────────────────────────┼───────────────────────────┼──────┼────────────────────────────┤
-│ 5. Shareholder Stats     │ shareholding_summary      │ 11   │ Quarterly float, promoter %│
-│                          │ large_shareholders_registry│ 9   │ Granular promoter & ≥1%    │
-├──────────────────────────┼───────────────────────────┼──────┼────────────────────────────┤
-│ 6. Corporate Actions     │ corporate_events_feed     │ 10   │ Bonuses, splits, dividends │
-│                          │ price_dilution_factors    │  5   │ Historical price dilution  │
-├──────────────────────────┼───────────────────────────┼──────┼────────────────────────────┤
-│ 7. Trading Calendar      │ trading_session_calendar  │  4   │ Active sessions & holidays │
-│                          │ broker_daily_summary      │  9   │ Broker member daily totals │
-├──────────────────────────┼───────────────────────────┼──────┼────────────────────────────┤
-│ 8. Scoring & Audit       │ surveillance_alert_cases  │ 14   │ Alert scores, watchlist    │
-│                          │ portal_user_accounts      │ 10   │ Officer auth, RBAC roles   │
-│                          │ compliance_audit_logs     │  8   │ Immutable regulatory audit │
-├──────────────────────────┴───────────────────────────┴──────┴────────────────────────────┤
-│ Total Columns across 15 Normalized Tables: 158 Columns                                   │
-└──────────────────────────────────────────────────────────────────────────────────────────┘
-```
+Unlike summary scoring (cached across all scrips per observation date), participant forensics execute **dynamically on demand** when an analyst opens `/analysis/[symbol]` or requests an Excel export:
 
-### 7.1 Master Table Inventory & Module Alignment (15 Tables, 158 Columns)
+- **Observation Date & Trading-Session Window Slicing (`get_scrip_participants`)**:
+  - Filters `daily_market_eod` for the ticker up to `as_of_date`, extracts the chronological list of `DateStr` sessions, and takes `recent_dates = eod_dates[-eff_window:]` (default trailing **15 active trading sessions** of the scrip).
+  - Filters `self.current_trades_df` and `self.current_pairs_df` strictly where `symbol == ticker` AND `DateStr.isin(recent_dates)` (if trade/pair data has no overlapping dates with the latest 15 market sessions, the forensic tables accurately show empty arrays rather than leaking stale sessions).
+  - Total window market volume `total_exch_vol = sum(Volume)` over `recent_dates`; net 15-day scrip price movement $\Delta P_{\text{window}} = \text{Close}_{\text{end}} - \text{Close}_{\text{start}}$ (`df_recent["Close"].iloc[-1] - df_prev_before_window` or earliest close).
+
+Six sub-analyses are returned inside `ParticipantAuditResult`:
+
+1. **Positive / Negative / Net LTP Contribution (Columns `pos_ltp_contributors[:5]`, `neg_ltp_contributors[:5]`, `ltp_contributors[:5]`):**
+   - Aggregates `PosContVal = sum(gross_positive_ltp_value)` and `NegContVal = sum(gross_negative_ltp_value)` per `PAN` (`NetLTP = Pos - Neg`).
+   - **Participant LTP Share % (`contribution`):** `PosContVal / max(1e-6, sum(PosContVal)) * 100` (and likewise `NegContVal / max(1e-6, sum(NegContVal)) * 100`).
+   - **Scrip Movement Contribution % (`scrip_movement_contribution_pct`):** Computed in `get_scrip_participants()` when `price_movement_window > 0.05` as `abs_ltp_impact / price_movement_window * 100` (`abs(pos_impact)` for buyers, `-abs(neg_impact)` for sellers).
+2. **Volume Dominance (`volume_share[:5]`):**
+   $$\text{Volume Share \%}_i = \frac{\text{BuyVolume}_i + \text{SellVolume}_i}{\max(1.0,\; 2 \times \sum_{\text{window}} \text{Total Exchange Volume})} \times 100$$
+   Denominator multiplies total exchange volume by `2` to represent total market buy + sell execution legs.
+3. **Bilateral Counterparty Concentration (`counterparty_pairs[:5]`):**
+   Collapses directed pairs `(BuyerPAN -> SellerPAN)` into undirected keys `tuple(sorted((BuyerPAN, SellerPAN)))`, excludes self-trades `Buyer == Seller` for bilateral pairing, sums `MatchedVolume`, and divides by total exchange window volume (`SharePercent = matched_vol / total_exch_vol * 100`). Legal names (`name1`, `name2`) resolve dynamically from `client_identity_master` / trade rows.
+4. **Synchronized Trade Reversal Ratio (`reversal_pairs[:10]`):**
+   Evaluates all distinct pairs where both directional flows exist ($V_{A \to B} > 0 \land V_{B \to A} > 0$):
+   $$\text{RTR} = \left[\frac{2 \times \min(V_{A \to B},\, V_{B \to A})}{V_{A \to B} + V_{B \to A}}\right] \times 100$$
+   Sorted descending by `min(V_A_to_B, V_B_to_A)` then `ReversalRatio` so material multi-thousand-share rings rank above 1-share coincidences.
+5. **Circular Trading Loop Detection (`circular_loops[:10]`):**
+   Builds directed adjacency graph `adj` over the **top `300` highest-volume directed edges**, runs bounded DFS (`find_cycles` up to **`max_steps = 500`** per start node, capped globally at **`max_loops_target = 25`**, cycle length **`3 <= len <= 5`**), canonically deduplicates loops by minimum-node rotation, computes bottleneck `RotatedVolume = min(edge_vols)` and `EfficiencyPercent = round(RotatedVolume / max(1.0, GrossVolume) * 100.0, 1)`, and ranks top `10` descending by `(RotatedVolume, -Length)`.
+6. **Realized P&L Top Beneficiaries (`profit_makers[:5]`):**
+   Strictly enforces closed round-trip activity ($\text{BuyVolume} > 0 \land \text{SellVolume} > 0$):
+   $$\text{MatchedVol} = \min(\text{BuyVol}, \text{SellVol}), \quad \text{Realized PnL} = \text{MatchedVol} \times \left(\frac{\text{SellValue}}{\text{SellVol}} - \frac{\text{BuyValue}}{\text{BuyVol}}\right)$$
+   Pure accumulators (`SellVolume == 0`) are excluded; only `Realized PnL > 0` participants qualify.
+
+### 6.2 Client 360° Identity & Depository Resolution ([`ClientService`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/services/client_service.py))
+
+`ClientService.get_client_by_pan(pan)` queries:
+
+1. [`ClientIdentityRepository`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/repositories/client_identity_repo.py) (`client_identity_master`) -> legal name, PAN, entity category, `residential_city`, `risk_profile_grade`. Returns 404 signal `{"error": ...}` if missing.
+2. [`ClientDematRepository`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/repositories/client_demat_repo.py) (`client_demat_accounts`) -> depository accounts (`dp_id`, `client_id`, `"Active"` / `"Active (POA)"`).
+3. [`ParticipantDailyTrade.trading_member_id`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/db/models.py) -> resolves the broker `tm_id` dynamically (or `"—"` if none).
+
+### 6.3 Bilateral Trade Match Analytics ([`TradeMatchesRepository`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/repositories/trade_matches_repo.py))
+
+Maps the relational `counterparty_trade_pairs` + `daily_market_eod` tables to institutional `TradeMatchRecord` / `TradeMatchDetail` responses (`series="EQ"`, `sub_seg="NORMAL"`, deterministic 12-digit `_pan_token(pan)` SHA-256 hash tokens for `buyer_clnt_token` / `seller_clnt_token`, `wash_trade_flag = 1` when `is_same_broker_wash` is true, `algo_indc = algo_execution_flag`). Computes symbol daily stats, same-broker wash trade aggregations, algo vs manual breakdown, and participant-token lookups across `/api/v1/trades/*`.
+
+---
+
+## 7. Complete 15-Table Relational Schema & Live Warehouse Data Dictionary
+
+### 7.1 Master 15-Table Inventory & Verified Warehouse Metrics
+
+Live SQLite database: [`backend/db/surveillance.db`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/db/surveillance.db) (**792,646 rows** across **15 tables, 158 columns**, verified via `PRAGMA table_info`):
+
+|  #  | Physical Table Name           | Module                   | Cols | Live Rows | Key Columns / Natural Constraints                                             | Population Status                                                                                                               |
+| :-: | :---------------------------- | :----------------------- | :--: | :-------: | :---------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------ |
+|  1  | `client_identity_master`      | 1. KYC & Demat           | `7`  | `58,897`  | PK `client_pan`                                                               | Populated (`INDIVIDUAL: 57,690`, `HUF: 651`, `CORPORATE: 301`, `PARTNERSHIP_LLP: 200`, `TRUST: 51`, `AOP: 3`, `PROPRIETARY: 1`) |
+|  2  | `client_demat_accounts`       | 1. KYC & Demat           | `9`  |    `0`    | PK `account_id`, FK `client_pan`, UQ `beneficiary_acc_no`                     | Empty (purged awaiting NSDL/CDSL feed)                                                                                          |
+|  3  | `daily_market_eod`            | 2. Market Prices         | `20` | `333,974` | PK `record_id`, UQ `(symbol, trade_date)`                                     | `2,191` symbols, `179` sessions (`2025-02-11`..`2025-11-03`); `delivery_quantity` `NULL`                                        |
+|  4  | `market_baseline_stats`       | 2. Baseline Stats        | `9`  | `333,974` | PK `stat_id`, UQ `uk_market_baseline_stats_sym_date`                          | Pre-computed by ETL; **unused by runtime engine**                                                                               |
+|  5  | `participant_daily_trades`    | 3. Participant Conduct   | `17` | `58,898`  | PK `trade_summary_id`, UQ `(symbol, trade_date, client_pan)`, FK `client_pan` | `TDPOWERSYS: 55,893`, `SKMEGGPROD: 1,770`, `GUJRAFFIA: 1,235`; `buy/sell_trade_count=0`                                         |
+|  6  | `counterparty_trade_pairs`    | 4. Counterparty Network  | `16` |  `6,700`  | PK `pair_match_id`, FK `buyer_pan`, `seller_pan`                              | `SKMEGGPROD: 3,987 (179 wash)`, `GUJRAFFIA: 2,713 (55 wash)`; `algo=0`                                                          |
+|  7  | `shareholding_summary`        | 5. Shareholder Stats     | `11` |    `0`    | PK `filing_id`, UQ `(symbol, quarter_code, category_type)`                    | Empty (awaiting quarterly filing feed)                                                                                          |
+|  8  | `large_shareholders_registry` | 5. Large Holdings        | `9`  |    `0`    | PK `record_id`, FK `holder_pan`                                               | Empty (awaiting >=1% registry feed)                                                                                             |
+|  9  | `corporate_events_feed`       | 6. Corporate Events      | `10` |    `0`    | PK `event_id`                                                                 | Empty (purged awaiting corporate announcements feed)                                                                            |
+| 10  | `price_dilution_factors`      | 6. Corporate Adjustments | `5`  |    `0`    | PK `factor_id`                                                                | Empty (runtime defaults `split_multiplier = 1.0`)                                                                               |
+| 11  | `trading_session_calendar`    | 7. Market Calendar       | `4`  |   `179`   | PK `calendar_date`                                                            | `2025-02-11`..`2025-11-03` (`179` open EOD sessions matching `daily_market_eod`)                                                |
+| 12  | `broker_daily_summary`        | 7. Broker Totals         | `9`  |    `0`    | PK `broker_summary_id`, UQ `(trading_member_id, symbol, trade_date)`          | Empty (awaiting broker summary feed)                                                                                            |
+| 13  | `surveillance_alert_cases`    | 8. Triage & Cases        | `14` |   `20`    | PK `case_reference_id`, UQ `(symbol, observation_date)`                       | All `20` High-Risk alerts for `2025-11-03` (`assigned_officer = NULL`)                                                          |
+| 14  | `portal_user_accounts`        | 8. Portal Auth           | `10` |    `4`    | PK `user_id`, UQ `username`, UQ `email`                                       | `vishesh_admin`, `arao_analyst`, `analyst_surv`, `guest_viewer`                                                                 |
+| 15  | `compliance_audit_logs`       | 8. Audit Trail           | `8`  |    `0`    | PK `log_id`                                                                   | Empty (purged old dev/test audit rows; append-only at runtime)                                                                  |
+
+_Note on SQL DDL vs. ORM Schema:_ [`backend/db/schema.sql`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/db/schema.sql) and [`backend/db/models.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/db/models.py) define identical table structures and column counts (`158` columns total); SQLAlchemy renders `VARCHAR(12)`/`NUMERIC`/`DATETIME` in live SQLite where `schema.sql` writes `CHAR(12)`/`DECIMAL`/`TIMESTAMP`.
+
+### 7.2 Column-by-Column Physical Schema Specifications (All 15 Tables, 158 Columns)
 
 #### Module 1: Client KYC & Demat Account Registry
-- **`client_identity_master` (7 cols)**: Primary Key `client_pan`. Contains legal entity PAN, legal name, entity type (`INDIVIDUAL`, `CORPORATE`, `PROMOTER`, `FPI`), account status, city, registration date, and risk grade.
-- **`client_demat_accounts` (9 cols)**: Primary Key `account_id`, Foreign Key `client_pan -> client_identity_master(client_pan)`. Contains depository ID (NSDL/CDSL), beneficiary owner account number, opening date, joint holders (`joint_holder_pan_2`, `joint_holder_pan_3`), active POA flag, and masked bank account.
+
+**Table 1.1: `client_identity_master` (`7` Columns | Live Rows: `58,897`)**
+
+|  #  | Column               | SQL Type (ORM / `schema.sql`) | Nullable | Default / Constraint | Surveillance Purpose                                                                     |
+| :-: | :------------------- | :---------------------------- | :------: | :------------------- | :--------------------------------------------------------------------------------------- |
+|  1  | `client_pan`         | `VARCHAR(10)`                 |   `NO`   | `PRIMARY KEY`        | Tax Permanent Account Number / `PROP` pool token                                         |
+|  2  | `client_legal_name`  | `VARCHAR(250)`                |   `NO`   | —                    | Registered legal entity / client name                                                    |
+|  3  | `entity_type`        | `VARCHAR(30)`                 |   `NO`   | —                    | `INDIVIDUAL`, `CORPORATE`, `HUF`, `PARTNERSHIP_LLP`, `TRUST`, `AOP`, `PROPRIETARY`, etc. |
+|  4  | `account_state`      | `VARCHAR(20)`                 |   `NO`   | `'ACTIVE'`           | Account status (`ACTIVE`, `SUSPENDED`, `DORMANT`, `CLOSED`)                              |
+|  5  | `residential_city`   | `VARCHAR(100)`                |  `YES`   | `NULL`               | KYC city (`NULL` in current ETL to avoid fake city defaults)                             |
+|  6  | `registration_date`  | `DATE`                        |   `NO`   | —                    | Earliest observed trade/KYC registration date                                            |
+|  7  | `risk_profile_grade` | `VARCHAR(10)`                 |  `YES`   | `'STANDARD'`         | Client risk classification (`LOW`, `STANDARD`, `WATCHLIST`, `HIGH_RISK`)                 |
+
+**Table 1.2: `client_demat_accounts` (`9` Columns | Live Rows: `0`)**
+
+|  #  | Column                | SQL Type      | Nullable | Default / Constraint                       | Surveillance Purpose                                 |
+| :-: | :-------------------- | :------------ | :------: | :----------------------------------------- | :--------------------------------------------------- |
+|  1  | `account_id`          | `INTEGER`     |   `NO`   | `PRIMARY KEY`                              | Surrogate auto-increment account key                 |
+|  2  | `client_pan`          | `VARCHAR(10)` |   `NO`   | `FK -> client_identity_master(client_pan)` | Beneficiary holder PAN                               |
+|  3  | `depository_id`       | `VARCHAR(16)` |   `NO`   | —                                          | NSDL / CDSL Depository Participant registration code |
+|  4  | `beneficiary_acc_no`  | `VARCHAR(20)` |   `NO`   | `UNIQUE`                                   | Depository BO client ID                              |
+|  5  | `account_open_date`   | `DATE`        |   `NO`   | —                                          | Demat activation date                                |
+|  6  | `joint_holder_pan_2`  | `VARCHAR(10)` |  `YES`   | —                                          | Connected second joint holder PAN                    |
+|  7  | `joint_holder_pan_3`  | `VARCHAR(10)` |  `YES`   | —                                          | Connected third joint holder PAN                     |
+|  8  | `is_poa_active`       | `BOOLEAN`     |   `NO`   | `FALSE`                                    | Broker Power of Attorney flag                        |
+|  9  | `bank_account_masked` | `VARCHAR(20)` |  `YES`   | —                                          | Masked settlement bank account                       |
 
 #### Module 2: Scrip Master & Daily Market Prices
-- **`daily_market_eod` (20 cols)**: Primary Key `record_id`, Natural Key `(symbol, trade_date)`. Contains symbol, trade date, ISIN, company name, OHLC prices, total traded quantity, total traded value, upper/lower circuit limits, delivery quantity, previous close, 52-week high/low, and 180-day baseline figures.
-- **`market_baseline_stats` (9 cols)**: Primary Key `stat_id`, Natural Key `(symbol, trade_date)`. Contains 180-day base price, baseline volume mean, baseline volume standard deviation, 180-day return mean, 180-day return standard deviation, and rolling peak high.
 
-#### Module 3: Participant Level Metrics — Identifying Suspects
-- **`participant_daily_trades` (17 cols)**: Primary Key `trade_summary_id`, Foreign Key `client_pan -> client_identity_master(client_pan)`. Contains symbol, trade date, client PAN, client legal name, trading member ID, buy/sell quantities, buy/sell turnover values, gross positive LTP value, gross negative LTP value, same-broker wash quantity, trade counts, aggressor buy quantity, and client category.
+**Table 2.1: `daily_market_eod` (`20` Columns | Live Rows: `333,974`)**
+
+|  #  | Column                  | SQL Type                   | Nullable | Default / Constraint          | Surveillance Purpose                                          |
+| :-: | :---------------------- | :------------------------- | :------: | :---------------------------- | :------------------------------------------------------------ |
+|  1  | `record_id`             | `INTEGER`                  |   `NO`   | `PRIMARY KEY`                 | Surrogate primary key                                         |
+|  2  | `symbol`                | `VARCHAR(20)`              |   `NO`   | `UNIQUE (symbol, trade_date)` | Exchange security ticker                                      |
+|  3  | `trade_date`            | `DATE`                     |   `NO`   | `UNIQUE (symbol, trade_date)` | Trading session date (`YYYY-MM-DD`)                           |
+|  4  | `isin`                  | `VARCHAR(12)` / `CHAR(12)` |   `NO`   | —                             | 12-character ISIN identifier                                  |
+|  5  | `company_name`          | `VARCHAR(200)`             |   `NO`   | `''`                          | Listed corporate entity name                                  |
+|  6  | `open_price`            | `NUMERIC(15, 2)`           |   `NO`   | —                             | Session opening price                                         |
+|  7  | `day_high_price`        | `NUMERIC(15, 2)`           |   `NO`   | —                             | Intraday high (used in Price Rise %, Band Hit, 180D New High) |
+|  8  | `day_low_price`         | `NUMERIC(15, 2)`           |   `NO`   | —                             | Intraday low                                                  |
+|  9  | `close_price`           | `NUMERIC(15, 2)`           |   `NO`   | —                             | Closing price (used in Price Z-score & T-180 base)            |
+| 10  | `total_traded_quantity` | `BIGINT`                   |   `NO`   | —                             | Exchange daily volume (used in Volume Z-score & Share %)      |
+| 11  | `total_traded_value`    | `NUMERIC(20, 2)`           |   `NO`   | —                             | Total traded value (INR)                                      |
+| 12  | `upper_circuit_limit`   | `NUMERIC(15, 2)`           |   `NO`   | —                             | Exchange daily upper price band ceiling                       |
+| 13  | `lower_circuit_limit`   | `NUMERIC(15, 2)`           |  `YES`   | —                             | Exchange daily lower price band floor                         |
+| 14  | `delivery_quantity`     | `BIGINT`                   |  `YES`   | —                             | Deliverable volume (`NULL` in current DB feed)                |
+| 15  | `prev_close_price`      | `NUMERIC(15, 2)`           |  `YES`   | —                             | Prior close used for empirical daily band calculation         |
+| 16  | `week_52_high_price`    | `NUMERIC(15, 2)`           |  `YES`   | —                             | Rolling 52-week high reference                                |
+| 17  | `week_52_low_price`     | `NUMERIC(15, 2)`           |  `YES`   | —                             | Rolling 52-week low reference                                 |
+| 18  | `base_price_180d`       | `NUMERIC(15, 2)`           |  `YES`   | —                             | Pre-computed 180-session base close                           |
+| 19  | `baseline_volume_mean`  | `NUMERIC(18, 2)`           |  `YES`   | —                             | Pre-computed 180-session volume mean                          |
+| 20  | `baseline_volume_std`   | `NUMERIC(18, 2)`           |  `YES`   | —                             | Pre-computed 180-session volume std dev                       |
+
+**Table 2.2: `market_baseline_stats` (`9` Columns | Live Rows: `333,974`)**
+
+|  #  | Column                 | SQL Type         | Nullable | Default / Constraint                     | Surveillance Purpose                                               |
+| :-: | :--------------------- | :--------------- | :------: | :--------------------------------------- | :----------------------------------------------------------------- |
+|  1  | `stat_id`              | `INTEGER`        |   `NO`   | `PRIMARY KEY`                            | Surrogate primary key                                              |
+|  2  | `symbol`               | `VARCHAR(20)`    |   `NO`   | `FK -> daily_market_eod`, `UNIQUE` index | Ticker symbol                                                      |
+|  3  | `trade_date`           | `DATE`           |   `NO`   | `FK -> daily_market_eod`, `UNIQUE` index | Session date                                                       |
+|  4  | `base_price_180d`      | `NUMERIC(15, 2)` |   `NO`   | —                                        | T-180 close price from ETL                                         |
+|  5  | `baseline_volume_mean` | `NUMERIC(18, 2)` |   `NO`   | —                                        | 180-day daily volume mean (populated by ETL; unused by runtime)    |
+|  6  | `baseline_volume_std`  | `NUMERIC(18, 2)` |   `NO`   | —                                        | 180-day daily volume std dev (populated by ETL; unused by runtime) |
+|  7  | `return_mean_180d`     | `NUMERIC(12, 6)` |  `YES`   | `0.0`                                    | 180-day daily return mean                                          |
+|  8  | `return_std_180d`      | `NUMERIC(12, 6)` |  `YES`   | `0.02`                                   | 180-day daily return std dev                                       |
+|  9  | `peak_high_180d`       | `NUMERIC(15, 2)` |  `YES`   | —                                        | Rolling 180-session peak high price                                |
+
+#### Module 3: Participant Daily Trades
+
+**Table 3.1: `participant_daily_trades` (`17` Columns | Live Rows: `58,898`)**
+
+|  #  | Column                      | SQL Type         | Nullable | Default / Constraint                       | Surveillance Purpose                                           |
+| :-: | :-------------------------- | :--------------- | :------: | :----------------------------------------- | :------------------------------------------------------------- |
+|  1  | `trade_summary_id`          | `INTEGER`        |   `NO`   | `PRIMARY KEY`                              | Surrogate primary key                                          |
+|  2  | `symbol`                    | `VARCHAR(20)`    |   `NO`   | `UNIQUE (symbol, trade_date, client_pan)`  | Traded ticker                                                  |
+|  3  | `trade_date`                | `DATE`           |   `NO`   | `UNIQUE (symbol, trade_date, client_pan)`  | Execution date                                                 |
+|  4  | `client_pan`                | `VARCHAR(10)`    |   `NO`   | `FK -> client_identity_master(client_pan)` | Executing client PAN or `PROP` pool                            |
+|  5  | `client_legal_name`         | `VARCHAR(250)`   |  `YES`   | —                                          | Client legal name                                              |
+|  6  | `trading_member_id`         | `VARCHAR(20)`    |  `YES`   | —                                          | Broker TM code (used in Client 360 lookup)                     |
+|  7  | `buy_quantity`              | `BIGINT`         |   `NO`   | `0`                                        | Total shares bought                                            |
+|  8  | `sell_quantity`             | `BIGINT`         |   `NO`   | `0`                                        | Total shares sold                                              |
+|  9  | `buy_turnover_value`        | `NUMERIC(20, 2)` |   `NO`   | `0.00`                                     | Gross buy value (INR)                                          |
+| 10  | `sell_turnover_value`       | `NUMERIC(20, 2)` |   `NO`   | `0.00`                                     | Gross sell value (INR)                                         |
+| 11  | `gross_positive_ltp_value`  | `NUMERIC(20, 2)` |   `NO`   | `0.00`                                     | Cumulative positive ask-lifting price impact                   |
+| 12  | `gross_negative_ltp_value`  | `NUMERIC(20, 2)` |   `NO`   | `0.00`                                     | Cumulative negative bid-hitting price pull                     |
+| 13  | `same_broker_wash_quantity` | `BIGINT`         |  `YES`   | `0`                                        | `min(buy, sell)` when participant traded both sides            |
+| 14  | `buy_trade_count`           | `BIGINT`         |  `YES`   | `0`                                        | Buy execution count (`0` until exchange count feed delivered)  |
+| 15  | `sell_trade_count`          | `BIGINT`         |  `YES`   | `0`                                        | Sell execution count (`0` until exchange count feed delivered) |
+| 16  | `aggressor_buy_quantity`    | `BIGINT`         |  `YES`   | `0`                                        | Aggressive taker buy volume                                    |
+| 17  | `client_category`           | `VARCHAR(30)`    |  `YES`   | `'INDIVIDUAL'`                             | Raw / normalized exchange participant class                    |
 
 #### Module 4: Counterparty Concentration & Matched Pairs
-- **`counterparty_trade_pairs` (16 cols)**: Primary Key `pair_match_id`. Contains symbol, trade date, buyer PAN, buyer legal name, seller PAN, seller legal name, buyer TM ID, seller TM ID, matched quantity, matched turnover value, pairwise LTP push value (Logic 1), pairwise LTP push value (Logic 2), reverse matched quantity, same-broker wash flag, and algo execution flag. *Note*: Both Logic 1 and Logic 2 push values are preserved for upstream compliance provenance, but ignored in active engine triage scoring to ground surveillance on genuine traded volume and market share %.
+
+**Table 4.1: `counterparty_trade_pairs` (`16` Columns | Live Rows: `6,700`)**
+
+|  #  | Column                            | SQL Type         | Nullable | Default / Constraint                       | Surveillance Purpose                                                                  |
+| :-: | :-------------------------------- | :--------------- | :------: | :----------------------------------------- | :------------------------------------------------------------------------------------ |
+|  1  | `pair_match_id`                   | `INTEGER`        |   `NO`   | `PRIMARY KEY`                              | Surrogate primary key                                                                 |
+|  2  | `symbol`                          | `VARCHAR(20)`    |   `NO`   | —                                          | Traded security ticker                                                                |
+|  3  | `trade_date`                      | `DATE`           |   `NO`   | —                                          | Execution date                                                                        |
+|  4  | `buyer_pan`                       | `VARCHAR(10)`    |   `NO`   | `FK -> client_identity_master(client_pan)` | Buyer client PAN                                                                      |
+|  5  | `buyer_legal_name`                | `VARCHAR(250)`   |  `YES`   | —                                          | Buyer legal entity name                                                               |
+|  6  | `seller_pan`                      | `VARCHAR(10)`    |   `NO`   | `FK -> client_identity_master(client_pan)` | Seller client PAN                                                                     |
+|  7  | `seller_legal_name`               | `VARCHAR(250)`   |  `YES`   | —                                          | Seller legal entity name                                                              |
+|  8  | `buyer_tm_id`                     | `VARCHAR(20)`    |  `YES`   | —                                          | Buying broker TM ID                                                                   |
+|  9  | `seller_tm_id`                    | `VARCHAR(20)`    |  `YES`   | —                                          | Selling broker TM ID                                                                  |
+| 10  | `matched_quantity`                | `BIGINT`         |   `NO`   | —                                          | Shares matched directly `Buyer <- Seller`                                             |
+| 11  | `matched_turnover_value`          | `NUMERIC(20, 2)` |   `NO`   | —                                          | Matched notional value (INR)                                                          |
+| 12  | `pairwise_ltp_push_value`         | `NUMERIC(15, 2)` |  `YES`   | `0.00`                                     | Logic 1 pairwise LTP differential (stored for provenance, ignored at runtime)         |
+| 13  | `reverse_matched_quantity`        | `BIGINT`         |  `YES`   | `0`                                        | Reverse leg volume field                                                              |
+| 14  | `is_same_broker_wash`             | `BOOLEAN`        |   `NO`   | `FALSE`                                    | `1` when `buyer_tm_id == seller_tm_id`                                                |
+| 15  | `algo_execution_flag`             | `SMALLINT`       |  `YES`   | `0`                                        | `0=Manual`, `1=Algo/HFT`, `2=DMA`                                                     |
+| 16  | `pairwise_ltp_push_value_logic_2` | `NUMERIC(15, 2)` |  `YES`   | `0.00`                                     | Logic 2 depth-sweep LTP value (migrated in `ingest_pan_pairs.py`, ignored at runtime) |
 
 #### Module 5: Shareholder Statistics & Large Holdings
-- **`shareholding_summary` (11 cols)**: Primary Key `filing_id`. Contains symbol, quarter code (`Q127`, `Q426`), filing date, category type (`PROMOTER_GROUP`, `TOP_1_PCT_PUBLIC`, `GENERAL_PUBLIC_FLOAT`), total shares count, holding percentage, pledged shares percentage, locked-in percentage, unique holding PANs, and average daily trading PANs.
-- **`large_shareholders_registry` (9 cols)**: Primary Key `record_id`. Contains symbol, quarter code, holder PAN, holder legal name, holder category (`PROMOTER`, `INSTITUTIONAL_DII`, `INSTITUTIONAL_FPI`, `PUBLIC_INDIVIDUAL`), shares held, holding percentage, and pledged shares count.
+
+**Table 5.1: `shareholding_summary` (`11` Columns | Live Rows: `0`)**
+
+|  #  | Column                        | SQL Type        | Nullable | Default / Constraint                                         |
+| :-: | :---------------------------- | :-------------- | :------: | :----------------------------------------------------------- |
+|  1  | `filing_id`                   | `INTEGER`       |   `NO`   | `PRIMARY KEY`                                                |
+|  2  | `symbol`                      | `VARCHAR(20)`   |   `NO`   | `UNIQUE (symbol, quarter_code, category_type)`               |
+|  3  | `quarter_code`                | `VARCHAR(10)`   |   `NO`   | Quarter tag (e.g., `Q425`)                                   |
+|  4  | `filing_date`                 | `DATE`          |   `NO`   | Statutory filing date                                        |
+|  5  | `category_type`               | `VARCHAR(40)`   |   `NO`   | `PROMOTER_GROUP`, `TOP_1_PCT_PUBLIC`, `GENERAL_PUBLIC_FLOAT` |
+|  6  | `total_shares_count`          | `BIGINT`        |   `NO`   | Aggregate category shares                                    |
+|  7  | `holding_percentage`          | `NUMERIC(6, 2)` |   `NO`   | Shareholding percentage                                      |
+|  8  | `pledged_shares_percentage`   | `NUMERIC(6, 2)` |  `YES`   | `0.00`                                                       |
+|  9  | `locked_in_shares_percentage` | `NUMERIC(6, 2)` |  `YES`   | `0.00`                                                       |
+| 10  | `unique_holding_pans`         | `INTEGER`       |  `YES`   | Unique PAN holder count                                      |
+| 11  | `avg_daily_trading_pans`      | `INTEGER`       |  `YES`   | `0`                                                          |
+
+**Table 5.2: `large_shareholders_registry` (`9` Columns | Live Rows: `0`)**
+
+|  #  | Column                 | SQL Type        | Nullable | Default / Constraint                                                      |
+| :-: | :--------------------- | :-------------- | :------: | :------------------------------------------------------------------------ |
+|  1  | `record_id`            | `INTEGER`       |   `NO`   | `PRIMARY KEY`                                                             |
+|  2  | `symbol`               | `VARCHAR(20)`   |   `NO`   | Issuer symbol                                                             |
+|  3  | `quarter_code`         | `VARCHAR(10)`   |   `NO`   | Quarter code                                                              |
+|  4  | `holder_pan`           | `VARCHAR(10)`   |   `NO`   | `FK -> client_identity_master(client_pan)`                                |
+|  5  | `holder_legal_name`    | `VARCHAR(250)`  |   `NO`   | Beneficial shareholder name                                               |
+|  6  | `holder_category`      | `VARCHAR(30)`   |   `NO`   | `PROMOTER`, `INSTITUTIONAL_DII`, `INSTITUTIONAL_FPI`, `PUBLIC_INDIVIDUAL` |
+|  7  | `shares_held`          | `BIGINT`        |   `NO`   | Total equity shares held                                                  |
+|  8  | `holding_percentage`   | `NUMERIC(6, 2)` |   `NO`   | Ownership percentage (`>= 1.00%`; `>= 5.00%` flagged substantial)         |
+|  9  | `pledged_shares_count` | `BIGINT`        |  `YES`   | `0`                                                                       |
 
 #### Module 6: Corporate Announcements & Price Adjustments
-- **`corporate_events_feed` (10 cols)**: Primary Key `event_id`. Contains symbol, ISIN, action category (`BONUS`, `SPLIT`, `DIVIDEND`, `RIGHTS`, `BOARD_MEETING`), announcement purpose, announcement date, ex-date, record date, ratio/value description, and dilution factor.
-- **`price_dilution_factors` (5 cols)**: Primary Key `factor_id`. Contains symbol, split multiplier, valid from date, and valid through date for baseline price normalization.
+
+**Table 6.1: `corporate_events_feed` (`10` Columns | Live Rows: `0`)**
+
+|  #  | Column                 | SQL Type                   | Nullable | Default / Constraint                                                                                                                       |
+| :-: | :--------------------- | :------------------------- | :------: | :----------------------------------------------------------------------------------------------------------------------------------------- |
+|  1  | `event_id`             | `INTEGER`                  |   `NO`   | `PRIMARY KEY`                                                                                                                              |
+|  2  | `symbol`               | `VARCHAR(20)`              |   `NO`   | Issuer symbol                                                                                                                              |
+|  3  | `isin`                 | `VARCHAR(12)` / `CHAR(12)` |   `NO`   | Security ISIN                                                                                                                              |
+|  4  | `action_category`      | `VARCHAR(40)`              |   `NO`   | Capital actions: `BONUS`, `SPLIT`, `DIVIDEND`, `RIGHTS`, `BUYBACK`, `CAPITAL_REDUCTION` (or disclosure categories such as `BOARD_MEETING`) |
+|  5  | `announcement_purpose` | `VARCHAR(500)`             |   `NO`   | Headline / regulatory purpose text                                                                                                         |
+|  6  | `announcement_date`    | `DATE`                     |   `NO`   | Disclosure date                                                                                                                            |
+|  7  | `ex_date`              | `DATE`                     |  `YES`   | Ex-benefit session date                                                                                                                    |
+|  8  | `record_date`          | `DATE`                     |  `YES`   | Eligibility record date                                                                                                                    |
+|  9  | `ratio_or_value`       | `VARCHAR(50)`              |  `YES`   | Ratio (`1:1`) or cash value                                                                                                                |
+| 10  | `dilution_factor`      | `NUMERIC(8, 6)`            |  `YES`   | `1.000000`                                                                                                                                 |
+
+**Table 6.2: `price_dilution_factors` (`5` Columns | Live Rows: `0`)**
+
+|  #  | Column             | SQL Type         | Nullable | Default / Constraint                                     |
+| :-: | :----------------- | :--------------- | :------: | :------------------------------------------------------- |
+|  1  | `factor_id`        | `INTEGER`        |   `NO`   | `PRIMARY KEY`                                            |
+|  2  | `symbol`           | `VARCHAR(20)`    |   `NO`   | Target scrip ticker                                      |
+|  3  | `split_multiplier` | `NUMERIC(10, 6)` |   `NO`   | Baseline price scaling factor applied to `close_{T-180}` |
+|  4  | `valid_from_date`  | `DATE`           |   `NO`   | Inclusive start date                                     |
+|  5  | `valid_thru_date`  | `DATE`           |   `NO`   | `'9999-12-31'` inclusive end date                        |
 
 #### Module 7: Market Trading Calendar & Broker Totals
-- **`trading_session_calendar` (4 cols)**: Primary Key `calendar_date`. Contains calendar date, trading day flag, holiday name, and special auction flag.
-- **`broker_daily_summary` (9 cols)**: Primary Key `broker_summary_id`. Contains trading member ID, trading member name, symbol, trade date, total buy volume, total sell volume, same-broker wash volume, and total turnover value.
 
-#### Module 8: Scrip Scoring, Alert Watchlist & Audit Trail
-- **`surveillance_alert_cases` (14 cols)**: Primary Key `case_reference_id`, Natural Key `(symbol, observation_date)`. Contains symbol, observation date, composite risk score, alert severity level (`HIGH`, `MEDIUM`, `LOW`), surveillance status (`UNDER_INVESTIGATION`, `MONITORED`, `SAFE_FLAGGED`), 5 individual metrics, assigned officer, investigation notes, and last updated timestamp.
-- **`portal_user_accounts` (10 cols)**: Primary Key `user_id`, Unique `username`, Unique `email`. Contains username, email, full name, department, PBKDF2 password hash, assigned role (`Admin`, `Analyst`, `Viewer`), account active flag, created timestamp, and last login timestamp.
-- **`compliance_audit_logs` (8 cols)**: Primary Key `log_id`. Contains log timestamp, username, role, action code (`MARK_SAFE`, `RECALIBRATE_MODEL`, `EXPORT_REPORT`), target entity, action narrative, and client IP address.
+**Table 7.1: `trading_session_calendar` (`4` Columns | Live Rows: `179`)**
 
-### 7.2 Detailed Physical Table Specifications (All 15 Relational Tables)
+|  #  | Column               | SQL Type       | Nullable | Default / Constraint                                          |
+| :-: | :------------------- | :------------- | :------: | :------------------------------------------------------------ |
+|  1  | `calendar_date`      | `DATE`         |   `NO`   | `PRIMARY KEY`                                                 |
+|  2  | `is_trading_day`     | `BOOLEAN`      |   `NO`   | `1` for open session (`179` rows matching `daily_market_eod`) |
+|  3  | `holiday_name`       | `VARCHAR(100)` |  `YES`   | Exchange holiday label (`NULL` on open days)                  |
+|  4  | `is_special_auction` | `BOOLEAN`      |   `NO`   | `FALSE`                                                       |
 
-The authoritative SQL DDL definitions for all 15 tables, indexes, and constraints as defined in `backend/db/schema.sql` and `surveillance_schema.sql`:
+**Table 7.2: `broker_daily_summary` (`9` Columns | Live Rows: `0`)**
+
+|  #  | Column                    | SQL Type         | Nullable | Default / Constraint                             |
+| :-: | :------------------------ | :--------------- | :------: | :----------------------------------------------- |
+|  1  | `broker_summary_id`       | `INTEGER`        |   `NO`   | `PRIMARY KEY`                                    |
+|  2  | `trading_member_id`       | `VARCHAR(20)`    |   `NO`   | `UNIQUE (trading_member_id, symbol, trade_date)` |
+|  3  | `trading_member_name`     | `VARCHAR(250)`   |   `NO`   | Broker corporate name                            |
+|  4  | `symbol`                  | `VARCHAR(20)`    |   `NO`   | `UNIQUE (...)`                                   |
+|  5  | `trade_date`              | `DATE`           |   `NO`   | `UNIQUE (...)`                                   |
+|  6  | `total_buy_volume`        | `BIGINT`         |   `NO`   | `0`                                              |
+|  7  | `total_sell_volume`       | `BIGINT`         |   `NO`   | `0`                                              |
+|  8  | `same_broker_wash_volume` | `BIGINT`         |   `NO`   | `0`                                              |
+|  9  | `total_turnover_value`    | `NUMERIC(20, 2)` |   `NO`   | `0.00`                                           |
+
+#### Module 8: Alert Watchlist, RBAC Users & Immutable Audit Trail
+
+**Table 8.1: `surveillance_alert_cases` (`14` Columns | Live Rows: `20`)**
+
+|  #  | Column                  | SQL Type        | Nullable | Default / Constraint                                    |
+| :-: | :---------------------- | :-------------- | :------: | :------------------------------------------------------ |
+|  1  | `case_reference_id`     | `INTEGER`       |   `NO`   | `PRIMARY KEY`                                           |
+|  2  | `symbol`                | `VARCHAR(20)`   |   `NO`   | `UNIQUE (symbol, observation_date)`                     |
+|  3  | `observation_date`      | `DATE`          |   `NO`   | `UNIQUE (symbol, observation_date)`                     |
+|  4  | `composite_risk_score`  | `NUMERIC(5, 2)` |   `NO`   | Alert score at generation time                          |
+|  5  | `alert_severity_level`  | `VARCHAR(15)`   |   `NO`   | `HIGH`, `MEDIUM`, `LOW`                                 |
+|  6  | `surveillance_status`   | `VARCHAR(20)`   |   `NO`   | `'ACTIVE'` / `'UNDER_INVESTIGATION'` / `'SAFE'` / etc.  |
+|  7  | `metric_price_rise_pct` | `NUMERIC(8, 2)` |   `NO`   | Snapshot Price Rise %                                   |
+|  8  | `metric_price_zscore`   | `NUMERIC(6, 2)` |   `NO`   | Snapshot Price Z-Score                                  |
+|  9  | `metric_volume_zscore`  | `NUMERIC(6, 2)` |   `NO`   | Snapshot Volume Z-Score                                 |
+| 10  | `metric_band_hit_days`  | `INTEGER`       |   `NO`   | Snapshot Upper Band Hit Days                            |
+| 11  | `metric_new_high_days`  | `INTEGER`       |   `NO`   | Snapshot 180D New High Days                             |
+| 12  | `assigned_officer`      | `VARCHAR(50)`   |  `YES`   | Assigned investigator (`NULL` across current `20` rows) |
+| 13  | `investigation_notes`   | `TEXT`          |  `YES`   | Analyst notes                                           |
+| 14  | `last_updated_time`     | `DATETIME`      |   `NO`   | `CURRENT_TIMESTAMP`                                     |
+
+**Table 8.2: `portal_user_accounts` (`10` Columns | Live Rows: `4`)**
+
+|  #  | Column              | SQL Type       | Nullable | Default / Constraint                      |
+| :-: | :------------------ | :------------- | :------: | :---------------------------------------- |
+|  1  | `user_id`           | `INTEGER`      |   `NO`   | `PRIMARY KEY`                             |
+|  2  | `username`          | `VARCHAR(50)`  |   `NO`   | `UNIQUE`                                  |
+|  3  | `email`             | `VARCHAR(100)` |   `NO`   | `UNIQUE`                                  |
+|  4  | `full_name`         | `VARCHAR(100)` |   `NO`   | `''`                                      |
+|  5  | `department`        | `VARCHAR(100)` |   `NO`   | `'Market Conduct'`                        |
+|  6  | `password_hash`     | `VARCHAR(255)` |   `NO`   | PBKDF2-HMAC-SHA256 (`100,000` rounds)     |
+|  7  | `assigned_role`     | `VARCHAR(20)`  |   `NO`   | `'Viewer'` (`Admin`, `Analyst`, `Viewer`) |
+|  8  | `is_account_active` | `BOOLEAN`      |   `NO`   | `TRUE`                                    |
+|  9  | `created_timestamp` | `DATETIME`     |   `NO`   | `CURRENT_TIMESTAMP`                       |
+| 10  | `last_login_at`     | `DATETIME`     |  `YES`   | Last successful login timestamp           |
+
+**Table 8.3: `compliance_audit_logs` (`8` Columns | Live Rows: `0`)**
+
+|  #  | Column              | SQL Type       | Nullable | Default / Constraint                                                                                                                                 |
+| :-: | :------------------ | :------------- | :------: | :--------------------------------------------------------------------------------------------------------------------------------------------------- |
+|  1  | `log_id`            | `INTEGER`      |   `NO`   | `PRIMARY KEY`                                                                                                                                        |
+|  2  | `log_timestamp`     | `DATETIME`     |   `NO`   | `CURRENT_TIMESTAMP`                                                                                                                                  |
+|  3  | `username`          | `VARCHAR(50)`  |   `NO`   | Acting officer username                                                                                                                              |
+|  4  | `role`              | `VARCHAR(20)`  |   `NO`   | `'Analyst'` / active role                                                                                                                            |
+|  5  | `action_code`       | `VARCHAR(100)` |   `NO`   | `LOGIN_SUCCESS`, `LOGIN_FAILED`, `UPDATE_MODEL_WEIGHTS`, `LOOKUP_CLIENT_PAN`, `CREATE_USER`, `UPDATE_USER_ROLE`, `TOGGLE_USER_STATUS`, `SYSTEM_INIT` |
+|  6  | `target_entity`     | `VARCHAR(50)`  |  `YES`   | Target PAN, username, `"SYSTEM_SETTINGS"`, etc.                                                                                                      |
+|  7  | `action_narrative`  | `TEXT`         |  `YES`   | Detailed payload narrative (also parsed by Tier-2 config recovery)                                                                                   |
+|  8  | `client_ip_address` | `VARCHAR(45)`  |  `YES`   | Request origin IP                                                                                                                                    |
+
+### 7.3 SQLite Catalog Index Inventory (23 Custom Indexes)
+
+Verified directly in live `surveillance.db` (alongside SQLite autoindexes backing `UNIQUE` / `PRIMARY KEY` constraints; fresh DDL deploys from `schema.sql` also define equivalent `idx_*` names):
+
+- `client_demat_accounts` (2): `ix_client_demat_accounts_client_pan`, `ix_client_demat_accounts_joint_holder_pan_2`
+- `compliance_audit_logs` (3): `ix_compliance_audit_logs_action_code`, `ix_compliance_audit_logs_log_timestamp`, `ix_compliance_audit_logs_username`
+- `corporate_events_feed` (1): `ix_corporate_events_feed_symbol`
+- `counterparty_trade_pairs` (4): `ix_counterparty_trade_pairs_buyer_pan`, `ix_counterparty_trade_pairs_seller_pan`, `ix_counterparty_trade_pairs_symbol`, `ix_pairs_symbol_date`
+- `daily_market_eod` (3): `ix_daily_market_eod_symbol`, `ix_daily_market_eod_trade_date`, `ix_eod_symbol_date`
+- `large_shareholders_registry` (1): `ix_large_shareholders_registry_symbol`
+- `market_baseline_stats` (3): `ix_baseline_symbol_date`, `ix_market_baseline_stats_symbol`, `uk_market_baseline_stats_sym_date` (`UNIQUE`)
+- `participant_daily_trades` (3): `ix_part_symbol_date`, `ix_participant_daily_trades_client_pan`, `ix_participant_daily_trades_symbol`
+- `portal_user_accounts` (1): `ix_portal_user_accounts_username`
+- `price_dilution_factors` (1): `ix_price_dilution_factors_symbol`
+- `shareholding_summary` (1): `ix_shareholding_summary_symbol`
+
+### 7.4 Analytical Surveillance SQL Views (3 Views)
+
+Verified directly in `sqlite_master`, [`backend/db/seed.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/db/seed.py), and [`backend/db/schema.sql`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/db/schema.sql):
+
+1. **`v_daily_surveillance_summary`:** Projects `symbol, trade_date, close_price, prev_close_price, ROUND(((close_price - COALESCE(prev_close_price, close_price)) / NULLIF(prev_close_price, 0)) * 100.0, 2) AS price_change_pct, total_traded_quantity, total_traded_value, upper_circuit_limit, lower_circuit_limit, CASE WHEN close_price >= upper_circuit_limit THEN 1 ELSE 0 END AS is_upper_circuit_hit, baseline_volume_mean, baseline_volume_std` from `daily_market_eod`. _(Note difference from Python engine: view tests `close_price >= upper_circuit_limit`, whereas `SurveillanceEngine` Metric 4 checks intraday `day_high_price >= 90%` of daily band.)_
+2. **`v_participant_conduct_ranking`:** Projects participant buy/sell volumes, turnovers, `gross_positive_ltp_value`, `gross_negative_ltp_value`, `(gross_positive_ltp_value - gross_negative_ltp_value) AS net_ltp_impact`, `same_broker_wash_quantity`, and `client_category` from `participant_daily_trades`.
+3. **`v_counterparty_concentration`:** Projects `symbol, trade_date, buyer_pan, buyer_legal_name, seller_pan, seller_legal_name, buyer_tm_id, seller_tm_id, matched_quantity, matched_turnover_value, pairwise_ltp_push_value, is_same_broker_wash, algo_execution_flag` from `counterparty_trade_pairs`.
+
+---
+
+## 8. End-to-End Data Lineage & Physical Storage Footprint
+
+```
+  [ RAW EXCHANGE FEEDS ON DISK ]
+   ├── result_part1.xlsx (19M) + result_part2.xlsx (17M)  ──> ingest_market_eod.py
+   │     ├──> daily_market_eod         (333,974 rows)  ──> Runtime SurveillanceEngine (in RAM)
+   │     ├──> market_baseline_stats    (333,974 rows)  ──> ETL archive / export only
+   │     └──> trading_session_calendar (179 rows)
+   ├── client_data.xlsx (4.3M)                            ──> ingest_client_data.py
+   │     ├──> participant_daily_trades (58,898 rows)   ──> Runtime Participant Forensics
+   │     └──> client_identity_master   (58,897 rows)
+   └── PAN_PAIR_GUJRAFFIA.xlsx (224K) + PAN_PAIR_SKMEGGPROD.xlsx (328K) ──> ingest_pan_pairs.py
+         └──> counterparty_trade_pairs (6,700 rows)    ──> Runtime Pairs, RTR, DFS Loops & TradeMatches
+```
+
+**Verified Disk Artifacts in Workspace Root / `backend/db/`:**
+
+| File / Artifact                                                                                                                                                                                               | Disk Footprint  | Role                                                                       |
+| :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :-------------: | :------------------------------------------------------------------------- |
+| [`backend/db/surveillance.db`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/db/surveillance.db)                                                                                                    |     `151M`      | Live primary relational SQLite warehouse (`WAL`)                           |
+| `backend/db/surveillance.db.backup_prod` (+ `-shm`/`-wal`)                                                                                                                                                    | `2.1M` (`+32K`) | Legacy backup snapshot (`surveillance.db.backup_prod`)                     |
+| [`result_part1.xlsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/result_part1.xlsx) / [`result_part2.xlsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/result_part2.xlsx)                           |  `19M` / `17M`  | Raw EOD exchange market feeds                                              |
+| [`client_data.xlsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/client_data.xlsx)                                                                                                                        |     `4.3M`      | Raw client-level daily execution feed                                      |
+| [`PAN_PAIR_GUJRAFFIA.xlsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/PAN_PAIR_GUJRAFFIA.xlsx) / [`PAN_PAIR_SKMEGGPROD.xlsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/PAN_PAIR_SKMEGGPROD.xlsx) | `224K` / `328K` | Raw bilateral matched trade pair feeds                                     |
+| [`PVASF_Production_Full_Data.xlsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/PVASF_Production_Full_Data.xlsx)                                                                                          |     `984K`      | Multi-sheet export workbook generated by `generate_sample_data_package.py` |
+| [`PVASF_Sample_Data_Package.zip`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/PVASF_Sample_Data_Package.zip)                                                                                              |     `1.3M`      | Packaged sample workbook + 13 CSV tables                                   |
+
+---
+
+## 9. Frontend UI Architecture, Visualizations & Dual Dossier Exports
+
+### 9.1 Styling, Print Engine & Typography Contract
+
+Built with **Tailwind CSS v3** ([`tailwind.config.ts`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/tailwind.config.ts)) and institutional slate/blue/rose/amber/emerald semantic palettes in [`app/globals.css`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/app/globals.css). Tabular figures (`tabular-nums` / `font-mono`) align scores, PANs, returns, and INR amounts. Dedicated `@media print` CSS hides dashboard chrome (`.hide-on-print`), locks landscape/portrait margins (`@page { size: A4; margin: 10mm 12mm; }`), and scales sequential `275mm` A4 dossier blocks cleanly with `break-inside: avoid` and `break-after: page`.
+
+### 9.2 Application Shell & Page Route Workflows
+
+- **Persistent Navigation Shell ([`components/layout/app-shell.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/layout/app-shell.tsx)):** Renders header navigation (`Watchlist` `/`, `System History` `/history`, `Model Settings` `/settings`), global quick ticker search overlay triggered via `⌘K` / `Ctrl+K` (or button click), a **5-minute polling notification bell** (`ALERT_POLL_INTERVAL_MS = 300_000`) highlighting High/Medium/Watchlist scrips or any scrip with `|Z| >= 1.645`, and active officer identity pill (`currentUser.role`). _Note:_ Clean-slate SSO refactor removed manual role-switchers and login modals from the shell UI.
+- **`/` Watchlist Triage Dashboard ([`app/page.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/app/page.tsx)):** Loads available dates (`/dates`), active model weights (`/weights`), and scored universe (`/scrips`) dynamically when `selectedDate` or `windowDays` (`15` default) changes; strips any legacy `exchange` URL query parameter; computes the exact N-day date range pill and passes records to `<AlertsTable />`.
+- **`/analysis/[symbol]` & `/analyse/[symbol]`:** Async App Router page renders `<InvestigationWorkspace symbol={symbol} />` (with `/analyse/[symbol]` permanently redirecting to `/analysis/[symbol]`).
+- **`/history` System Audit History ([`app/history/page.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/app/history/page.tsx)):** Fetches up to `200` `compliance_audit_logs` via `UserContext`, provides client-side filtering (search, action dropdown, user dropdown, date range), pagination (`pageSize`), and client-side RFC-4180 CSV export.
+- **`/settings` Model Configuration ([`app/settings/page.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/app/settings/page.tsx)):** Single-tab configuration interface (`SETTING_TABS = ["Model Configuration"]`) with step-`5` weight sliders for the 5 PVASF dimensions, `Reset Defaults (20% each)`, `Auto-Balance to 100%`, `Alert Cutoff Threshold` input (`0–100`), `Save Model Parameters` button calling `POST /api/v1/surveillance/weights`, and live `0 / 1 / 3 / 5` Scoring Matrix reference table.
+
+### 9.3 Dashboard & Investigation Visualization Specifications
+
+1. **`AlertsTable` ([`components/dashboard/alerts-table.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/dashboard/alerts-table.tsx)):**
+   - **Risk Tier KPI Filter Cards (`selectedRiskFilter = "High"` default):** `High`, `Medium`, `Low`, and `All`.
+   - **Two-Tier Filter Toolbar:** Search box (`symbol` or `company`), Alphabet Range filter chips (`ALL`, `A–F`, `G–M`, `N–S`, `T–Z`), 5 binary metric trigger chips (`Price Spike >= 15%`, `Price Z >= 1.645`, `Volume Z >= 1.645`, `Circuit Hits >= 3`, `180D New Highs >= 1`), and client-side CSV download (`pvasf_alerts_{date}.csv`).
+   - **Table & Pagination:** Sticky `thead`, sortable columns (`symbol`, `score`, `price_rise_pct`, `price_z`, `volume_z`, `band_hit_days`, `new_high_days`), progress-bar score badges, and configurable page size (`15` default, `25`, `50`, `All`).
+2. **`InvestigationWorkspace` ([`components/investigation/investigation-workspace.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/investigation/investigation-workspace.tsx)):**
+   - **Concurrent Multi-Endpoint Hydration (`Promise.all`):** Fetches `fetchScripDetail`, `fetchScripParticipants`, `fetchShareholdingBreakdown`, `fetchCorporateActions`, `fetchModelWeights`, and `fetchAvailableTradingDates`.
+   - **Live Data Hygiene Badges:** Displays **`Baseline Depth`** amber warning when returned OHLCV sessions `< 170`, and **`Feed Gap`** badge when gap between latest scrip trading session and requested observation date exceeds `15` calendar days.
+   - **5 Workspace Tabs:** `OverviewTab`, `ShareholdersTab`, `AnnouncementsTab`, `CorporateActionsTab`, and `ParticipantsTab`. Supports fullscreen workspace toggle (`ESC` exit), chart fullscreen modal ([`FullscreenChartModal`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/investigation/fullscreen-chart-modal.tsx)), Excel export, and A4 PDF modal.
+   - _Important UI Wiring Note:_ [`Client360Drawer`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/investigation/client-360-drawer.tsx) and `onSelectPan` props on [`ShareholdersTab`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/investigation/tabs/shareholders-tab.tsx) / [`ParticipantsTab`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/investigation/tabs/participants-tab.tsx) + [`fetchClient360`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/lib/api.ts#L550) are fully built, but `InvestigationWorkspace` does not currently mount `<Client360Drawer />` or wire `onSelectPan` (also tracked in §12.2).
+3. **`OverviewTab` Quantitative Charts ([`components/investigation/charts.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/investigation/charts.tsx)):**
+   - **`ParameterRadarChart` (`@mui/x-charts/RadarChart`):** 3-column layout with Left 3 KPI metric cards, center 380px Radar comparing Scrip Parameter Score (`0–5`) vs Risk Reference Ring (`3.0`), Right 2 KPI cards + dark `Composite Risk Profile` summary listing primary drivers.
+   - **`CombinedMarketChart` (Recharts `ComposedChart`):** Interactive dual-axis Price + Volume chart with timeframe buttons `"15D" | "1M" (22d) | "3M" (65d) | "6M" (180d, default) | "Max"`, `"Pump Anomaly Detected"` button jumping straight to `"15D"`, shaded active window reference band, toggleable overlays (`20 DMA`, `50 DMA`, `Volume`, `Delivery %`, `Circuit/High Markers`), Y-bounds `priceMin = floor(min*0.94)`, `priceMax = ceil(max*1.06)`, `volMax = ceil(maxVol*3.4)`, and crosshair HUD (`O/H/L/Close`, `Vol`, `Delivery %`, `20 DMA`, `50 DMA`, conditional `bbUpper/bbLower`).
+   - **`SurveillanceStatisticalDeck`:** 3 empirical statistical cards (`Price Rise`, `Price Z-Score`, `Volume Z-Score`), computing client-side daily spike counters across history (`abnormalMoveDays >= 1.645`, `criticalMoveDays >= 2.33`, `volSpikeDays` where `volume / rolling15d >= 1.5`).
+   - **`AnomalyEventMatrixChart`:** Dual event summary cards (`Hit 180-day high` / `Hit record high`, `Hit >= 90% of price band`).
+4. **`ShareholdersTab` & `ParticipantsTab`:**
+   - `ShareholdersTab` gracefully renders empty-state compliance notices when `shareholding_summary` / `large_shareholders_registry` hold `0` rows, or reconstructs Promoter vs. Public float share counts client-side when quarterly data is populated.
+   - `ParticipantsTab` displays Row 1 Pos/Neg LTP push tables (`Contribution %` bar + `Net LTP Impact` / `Scrip Mvmt %` summary footer), Row 2 Volume Dominance & Bilateral Counterparty Pairs (`PAN 1 ⇄ PAN 2`), Row 3 Profit Makers formatted in `₹ Cr` / `₹ L` (`formatINR`), and Row 4 Reversal Pairs (`RTR %`) & Circular Trade Loops (`A -> B -> C -> A`).
+
+### 9.4 Dual Institutional Dossier Exports (5-Sheet Excel Workbook & 5-Page Print PDF)
+
+#### Backend 5-Sheet Excel Workbook ([`backend/services/excel_exporter.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/services/excel_exporter.py), `1,418` lines)
+
+Generated dynamically in-memory via `openpyxl` (`PVASF_Surveillance_{TICKER}_{DATE}.xlsx`) containing real spreadsheet formulas and zero fabricated fallback rows:
+
+| Sheet # | Worksheet Title            | Verified Contents & Dynamic Excel Formulas                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| :-----: | :------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|  **1**  | `Executive_Scorecard`      | Case header (`Symbol`, `Company`, `ISIN`, `Observation Date`, `Window`), 6 KPI cards (`Composite Score`, `Risk Tier`, `Status`, `180D Price Change %`, `15D Avg Volume`, `Shortlisted`), 5-parameter table with dynamic contribution formula `=D{row}*(E{row}*20)` + `=SUM(E...:E...)` + `=SUM(F...:F...)`, regulatory narrative                                                                                                                                                                           |
+|  **2**  | `Market_Dynamics`          | 7 core market & outlier summary metrics (including `95%/99%/99.9%` outlier thresholds & `Modified Z`), followed by Section 2 ledger slicing `window_history = history[-window_days:]` (**last `window_days` sessions, default `15`, ordered latest-first**), including `=AVERAGE(B...:B...)` (Avg Close) and `=SUM(F...:F...)` (Total Volume) summary row                                                                                                                                                  |
+|  **3**  | `Shareholding_Structure`   | 5 demographic KPIs, Section 2 Capital Distribution (`Promoter Group` vs `Public Float`, deriving public/total shares via `int(promoter_shares / (p_pct / 100.0))` + `=SUM(...)` or empty-feed notice), Section 3 `Significant Shareholders Register (Holdings >= 1.00%)` tagging `Substantial (>= 5.0%)` vs `Standard`                                                                                                                                                                                     |
+|  **4**  | `Corporate_Actions`        | Capital Actions table (`Record Date`, `Ex-Date`, `Category`, `Purpose`, `Ratio/Value`, `Dilution Factor` amber-highlighted when `abs(dil_val - 1.0) > 1e-6`), Section 2 `Corporate Announcements (15-Day Surveillance Window)`                                                                                                                                                                                                                                                                             |
+|  **5**  | `Participant_Surveillance` | Strictly **4** forensic sections: **(1)** Concentrated Market Participants (`volume_share`, `>= 5.0%` flagged), **(2)** Synchronized & Counterparty Trade Pairs (`counterparty_pairs`, `>= 3.0%` flagged `"Potential Synchronized Trade"`, `=SUM(D...:D...)` total), **(3)** LTP Contribution Price Impact Drivers (`pos_ltp[:5] + neg_ltp[:5]`), **(4)** Realized P&L Top Trading Beneficiaries (`profit_makers`, `"Net Cash Gainer"`). _Note: Does **NOT** export `reversal_pairs` or `circular_loops`._ |
+
+#### Frontend 5-Page Vector Print PDF ([`components/investigation/surveillance-dossier-pdf.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/investigation/surveillance-dossier-pdf.tsx), `1,240` lines)
+
+Renders a zoomable (`50%–150%`, step `15%`) A4 print preview modal using crisp `<VectorRadarChart />` SVG and native `@media print`:
+
+- **Page 1:** Executive Risk Scorecard, Case Header (maps `COMPANY_NAMES` 11 blue-chip override list cleanly, defaults venue display to `"NSE"` when `_exchange === "ALL"`), 5-Parameter Weighted Breakdown, `<VectorRadarChart />`.
+- **Page 2:** Market Dynamics & Window Ledger (`history.slice(-windowDays).reverse()`).
+- **Page 3:** Shareholding & Demographic Concentration (`Quarterly Float` + `>= 1%` shareholders).
+- **Page 4:** Corporate Announcements & Capital Actions (each capped at `.slice(0, 5)`).
+- **Page 5:** Participant & Counterparty Forensics (`topParticipants.slice(0, 7)` volume share + `matchedTradePairs.slice(0, 4)` bilateral pairs; does not include RTR/Circular Loops).
+
+### 9.5 Clean-Slate SSO UI Refactor & Legacy Component Boundaries
+
+Following recent UI simplification (`UserProvider` + `app/settings/page.tsx` + `components/layout/app-shell.tsx`):
+
+- `UserProvider` defaults directly to an authenticated **Admin** `defaultActiveUser` (`username: "analyst"`, `role: "Admin"`, `canEditSettings: true`, `isAdmin: true`) whenever `localStorage` holds no JWT token, keeping all routes frictionlessly accessible while remaining SSO/JWT-ready.
+- `app/settings/page.tsx` renders **only** `"Model Configuration"`; officer management, user provisioning, and login-modal forms are absent from UI components even though backend RBAC endpoints remain active on FastAPI.
+
+---
+
+## 10. Complete 26-Endpoint API Service Reference Matrix
+
+All HTTP endpoints served by FastAPI v2.5.0 ([`backend/main.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/main.py)) are documented below (`26` logical routes / `27` decorators):
+
+|  #  | Method | Full Path                                                      | Router & Handler                                        | Auth Dependency             | Parameters, Headers & Response Contract                                                                                                                                                                                             |
+| :-: | :----- | :------------------------------------------------------------- | :------------------------------------------------------ | :-------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|  1  | `GET`  | `/api/v1/surveillance/health`                                  | `surveillance.py`: `health_check()`                     | Public                      | Returns `status: "ONLINE"`, `system`, `engine` info                                                                                                                                                                                 |
+|  2  | `GET`  | `/api/v1/surveillance/dates`                                   | `surveillance.py`: `get_available_dates()`              | `get_current_user`          | Returns descending `List[str]` of `daily_market_eod` session dates (`179` dates)                                                                                                                                                    |
+|  3  | `GET`  | `/api/v1/surveillance/watchlist`                               | `surveillance.py`: `get_watchlist()`                    | `get_current_user`          | Delegates to `get_scrips(..., watchlist=True)`; params `search`, `as_of_date`, `window_days=15`, `exchange="ALL"`, `page`, `page_size`, `sort_by`, `order="desc"`; emits `X-Total-Count`                                            |
+|  4  | `GET`  | `/api/v1/surveillance/scrips`                                  | `surveillance.py`: `get_scrips()`                       | `get_current_user`          | Optional `watchlist: bool`, pagination, sorting, search; returns `List[Dict]`; emits `X-Total-Count` header                                                                                                                         |
+|  5  | `GET`  | `/api/v1/surveillance/scrip/{scrip_id}`                        | `surveillance.py`: `get_scrip_detail()`                 | `get_current_user`          | Query `as_of_date`, `window_days=15`, `exchange="ALL"`; returns `181`-session OHLCV + MA20/50 + flags, `metrics`, `score_breakdown`, `summary`, `shareholders`, `announcements`, `corporate_actions` (`404` on unknown scrip)       |
+|  6  | `GET`  | `/api/v1/surveillance/scrip/{scrip_id}/participants`           | `surveillance.py`: `get_scrip_participants()`           | `get_current_user`          | Query `as_of_date`, `window_days=15`; returns window `pos_ltp_contributors`, `neg_ltp_contributors`, `ltp_contributors`, `volume_share`, `counterparty_pairs`, `reversal_pairs`, `circular_loops`, `profit_makers` (`404` on error) |
+|  7  | `GET`  | `/api/v1/surveillance/scrip/{scrip_id}/shareholding-breakdown` | `surveillance.py`: `get_scrip_shareholding_breakdown()` | `get_current_user`          | Query `as_of_date`; returns `quarterly_history`, `promoter_group`, `major_shareholders`, `promoter_shares_t/180`, `top1_shares_t/180`                                                                                               |
+|  8  | `GET`  | `/api/v1/surveillance/scrip/{scrip_id}/corporate-actions`      | `surveillance.py`: `get_scrip_corporate_actions()`      | `get_current_user`          | Query `as_of_date`; returns `BONUS`, `SPLIT`, `DIVIDEND`, `RIGHTS`, `BUYBACK`, `CAPITAL_REDUCTION` records with dilution factor                                                                                                     |
+|  9  | `GET`  | `/api/v1/surveillance/scrip/{scrip_id}/export-excel`           | `surveillance.py`: `export_scrip_excel()`               | `get_current_user`          | Query `as_of_date`, `window_days=15`, `exchange="ALL"`; streams 5-sheet `.xlsx` with `Content-Disposition: attachment; filename=PVASF_Surveillance_{sym}_{date}.xlsx`                                                                       |
+| 10  | `GET`  | `/api/v1/surveillance/weights`                                 | `surveillance.py`: `get_weights()`                      | `get_current_user`          | Returns active `weights` dict and `threshold` float                                                                                                                                                                                 |
+| 11  | `POST` | `/api/v1/surveillance/weights`                                 | `surveillance.py`: `update_weights()`                   | `require_admin`             | Validates `weights` non-negative summing to `100.0 ± 0.01`, `0 <= threshold <= 100` (`400` on invalid); persists to `model_config.json`, clears LRU cache, logs `UPDATE_MODEL_WEIGHTS`                                              |
+| 12  | `POST` | `/api/v1/surveillance/upload-eod`                              | `surveillance.py`: `upload_eod()`                       | `require_admin`             | Multipart `file`; allows `.csv/.xlsx/.xls` (`400` else), enforces `<= 50 MB` (`413` else), runs in-memory `load_eod_csv` without writing SQLite                                                                                     |
+| 13  | `GET`  | `/api/v1/trades` & `/api/v1/trades/`                           | `trade_matches.py`: `list_trades()`                     | `get_current_user` (router) | Dual-mounted (`""` hidden alias + `"/"`); 18 filter/sort/pagination params (`page=1`, `page_size=50..500`); returns `{data, pagination}`                                                                                            |
+| 14  | `GET`  | `/api/v1/trades/stats/daily`                                   | `trade_matches.py`: `daily_stats()`                     | `get_current_user` (router) | Trade count, total matched quantity & value grouped by `(symbol, trade_date)`                                                                                                                                                       |
+| 15  | `GET`  | `/api/v1/trades/analysis/wash-trades`                          | `trade_matches.py`: `wash_trade_summary()`              | `get_current_user` (router) | Optional `date_from`, `date_to`; summarizes `is_same_broker_wash == 1` rows by symbol                                                                                                                                               |
+| 16  | `GET`  | `/api/v1/trades/analysis/algo-breakdown`                       | `trade_matches.py`: `algo_breakdown()`                  | `get_current_user` (router) | Optional `date_from`, `date_to`; groups `algo_execution_flag` (`Manual` vs `Algo` vs `DMA`) per symbol                                                                                                                              |
+| 17  | `GET`  | `/api/v1/trades/participant/{clnt_token}`                      | `trade_matches.py`: `participant_trades()`              | `get_current_user` (router) | Resolves deterministic PAN token across `counterparty_trade_pairs`; paginated                                                                                                                                                       |
+| 18  | `GET`  | `/api/v1/trades/{trd_date}/{trd_num}`                          | `trade_matches.py`: `get_trade_detail()`                | `get_current_user` (router) | Single trade lookup by composite `(date, pair_match_id)` (`404` if missing)                                                                                                                                                         |
+| 19  | `GET`  | `/api/v1/clients/pan/{pan}`                                    | `clients.py`: `get_client_by_pan()`                     | `get_current_user` (router) | Normalizes PAN uppercase; joins KYC + demat + broker TM ID; logs `LOOKUP_CLIENT_PAN` (`404` if missing)                                                                                                                             |
+| 20  | `POST` | `/api/v1/auth/login`                                           | `auth.py`: `login()`                                    | Public + Rate Limiter       | JSON `{username, password}`; checks `LoginRateLimiter` (`429`), authenticates PBKDF2 hash (`401` on fail + audit `LOGIN_FAILED`), issues 24h token (`LOGIN_SUCCESS`)                                                                |
+| 21  | `GET`  | `/api/v1/auth/me`                                              | `auth.py`: `get_me()`                                   | `get_current_user`          | Returns `UserResponse` for bearer token user or `DEFAULT_USER`                                                                                                                                                                      |
+| 22  | `GET`  | `/api/v1/auth/users`                                           | `auth.py`: `list_users()`                               | `require_admin`             | Lists all `portal_user_accounts` (`UserResponse[]`)                                                                                                                                                                                 |
+| 23  | `POST` | `/api/v1/auth/users`                                           | `auth.py`: `create_user()`                              | `require_admin`             | Creates new officer account (`>= 6`-char password, valid role), logs `CREATE_USER`                                                                                                                                                  |
+| 24  | `PUT`  | `/api/v1/auth/users/{user_id}/role`                            | `auth.py`: `update_user_role()`                         | `require_admin`             | Updates role with last-active-Admin anti-lockout guard; logs `UPDATE_USER_ROLE`                                                                                                                                                     |
+| 25  | `PUT`  | `/api/v1/auth/users/{user_id}/toggle`                          | `auth.py`: `toggle_user_active()`                       | `require_admin`             | Toggles `is_account_active` with last-active-Admin anti-lockout guard; logs `TOGGLE_USER_STATUS`                                                                                                                                    |
+| 26  | `GET`  | `/api/v1/auth/audit-logs`                                      | `auth.py`: `get_audit_logs()`                           | `require_analyst`           | Query `limit` (`1–500`, default `100`); returns latest `compliance_audit_logs` (`Admin` & `Analyst` only; `Viewer` -> `403`)                                                                                                        |
+
+---
+
+## 11. Authentication, Clean-Slate SSO, RBAC & Security Controls
+
+### 11.1 Password Hashing, Token Format & Production Secret Guard
+
+- **Password Storage ([`backend/security.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/security.py)):** `hash_password()` generates a **16-byte cryptographic random salt** (`os.urandom(16)`) and computes **100,000 iterations** of **PBKDF2-HMAC-SHA256** (`pbkdf2_sha256$100000$<salt_hex>$<digest_hex>`). Verification uses constant-time `hmac.compare_digest` (supporting legacy SHA-256 HMAC fallback migration).
+- **Session Tokens:** `create_access_token()` serializes JSON `{..., iat, exp}` with **24-hour expiration** (`TOKEN_EXPIRE_HOURS = 24`) formatted as `<payload_hex>.<hmac_sha256_sig>`. Tampered, malformed, or expired explicit tokens always raise `HTTP 401`.
+- **Production Startup Fail-Fast:** When `PVASF_ENV` or `ENVIRONMENT` is `"production"` / `"prod"`, `backend/security.py` raises `RuntimeError` at import time unless `PVASF_SECRET_KEY` is explicitly overridden away from `DEFAULT_DEV_SECRET`.
+
+### 11.2 Clean-Slate SSO Gateway vs. `PVASF_STRICT_AUTH` Mode
+
+- **Clean-Slate Development / Pre-SSO Default (`PVASF_STRICT_AUTH` unset/`false`):**
+  When requests arrive without an explicit `Authorization: Bearer <token>` header, `get_current_user()` returns `DEFAULT_USER` (`CurrentUser(user_id=1, username="analyst", role="Admin", email="analyst@exchange.internal")`), unblocking all frontend routes prior to corporate OIDC integration while keeping JWT token validation active whenever a token _is_ sent.
+- **Strict Enforcement (`PVASF_STRICT_AUTH=true`, enabled in [`tests/conftest.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/tests/conftest.py)):**
+  Missing tokens immediately return `HTTP 401 Unauthorized`, and `require_role(...)` strictly enforces seeded database roles:
+  - `require_admin` -> `["Admin"]` (`POST /weights`, `POST /upload-eod`, user provisioning/toggling)
+  - `require_analyst` -> `["Admin", "Analyst"]` (`GET /auth/audit-logs`)
+  - `require_viewer` -> `["Admin", "Analyst", "Viewer"]`
+
+### 11.3 Seeded Portal Officer Profiles ([`backend/db/seed.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/db/seed.py))
+
+| Username        | Assigned Role | Full Name & Email                                          | Department                    | Initial Password |
+| :-------------- | :------------ | :--------------------------------------------------------- | :---------------------------- | :--------------- |
+| `vishesh_admin` | **Admin**     | Vishesh Sanghvi (`vishesh@surveillance.exchange.org`)      | Surveillance & Risk Oversight | `vishesh123`     |
+| `arao_analyst`  | **Analyst**   | Ananya Rao (`arao@surveillance.exchange.org`)              | Market Conduct Division       | `arao123`        |
+| `analyst_surv`  | **Analyst**   | Surveillance Officer (`analyst@surveillance.exchange.org`) | Trade Investigations          | `analyst123`     |
+| `guest_viewer`  | **Viewer**    | Audit Guest (`viewer@surveillance.exchange.org`)           | Compliance Review             | `guest123`       |
+
+### 11.4 Edge Defenses & Resource Guards
+
+- **Brute-Force Rate Limiting ([`backend/routers/auth.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/routers/auth.py)):** Global singleton `_rate_limiter = LoginRateLimiter(max_attempts=25, window_seconds=60, lockout_seconds=30)` tracks failed attempts per client IP (`429 Too Many Requests` with remaining cooldown message).
+- **Upload Format & Size Enforcement (`POST /api/v1/surveillance/upload-eod`):** Rejects extensions outside `(".csv", ".xlsx", ".xls")` with `400 Bad Request`; reads capped stream up to `50 MB + 1024 B`, returning `413 Payload Too Large` when exceeded.
+- **Anti-Lockout Governance (`AuthService`):** Refuses `update_user_role` demotion or `toggle_user_active` deactivation if the user is the sole remaining active `Admin` in `portal_user_accounts`.
+
+---
+
+## 12. Verification Suite Inventory, Known Divergences & Teradata Offload Blueprint
+
+### 12.1 Automated Pytest, Parity, Node E2E & Static Verification Suites
+
+| Verification Layer                    | File / Command                                                                                                                                                                                                                           | Scope & Coverage                                                                                                                                                                                                                                                                                                                                     |
+| :------------------------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Isolated Pytest E2E Suite**         | [`tests/test_surveillance_e2e.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/tests/test_surveillance_e2e.py) + [`tests/conftest.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/tests/conftest.py)                            | **22 tests across 6 classes** (`TestSurveillanceDatabase` [5], `TestSQLAlchemyModels` [2], `TestSurveillanceEngineMath` [3], `TestProprietaryLeakPrevention` [2], `TestFastAPIEndpoints` [6], `TestSecurityHardenings` [4]) executing against an isolated `sqlite3.backup` temp DB with `PVASF_STRICT_AUTH=true`.                                    |
+| **Core Regression Unit Suite**        | [`tests/test_core_logic_fixes.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/tests/test_core_logic_fixes.py)                                                                                                                       | **17 targeted tests** (total **39 pytest tests**) verifying zero-close filtering, missing-circuit quantile fallback, OCCL daily flag parity, dilution consistency, CSV cache invalidation, shareholding chronological sort & multi-row summation, Excel band/weight formulas, LTP movement %, and `audit-logs` RBAC.                                 |
+| **Mathematical DB Parity Verifier**   | [`scripts/cross_verify_data_parity.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/scripts/cross_verify_data_parity.py)                                                                                                             | Compares independent raw Pandas SQLite calculations against live FastAPI endpoints (`SKMEGGPROD`, `GUJRAFFIA`, etc.).                                                                                                                                                                                                                                |
+| **Multi-Role E2E Node Verifier**      | [`scripts/verify_e2e.mjs`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/scripts/verify_e2e.mjs)                                                                                                                                       | Exercises Admin/Analyst/Viewer logins, 403 RBAC rejections, weight save-audit-restore roundtrip, score contribution sum equality, and SSR checks.                                                                                                                                                                                                    |
+| **Route & Contract Smoke Suites**     | [`scripts/test_frontend_routes.mjs`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/scripts/test_frontend_routes.mjs), [`scripts/test_frontend_api.mjs`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/scripts/test_frontend_api.mjs) | Verifies HTTP 200 HTML rendering across Next.js App Router pages, `/analyse/*` redirect, and 14 live proxy API calls.                                                                                                                                                                                                                                |
+| **Static & Automated Checks**           | `npx tsc --noEmit`<br/>`npm run lint`<br/>`python3 -m compileall -q ...`<br/>`pytest tests/test_surveillance_e2e.py` | Static builds passed (`TSC_OK`, `COMPILEALL_OK`, `next lint` exit `0` with 1 hook-deps warning). Full E2E suite ran in `93.55s` (`21 passed, 1 failed` at `test_orm_query_all_15_entities` line `136` expecting `>= 200` calendar rows vs cleaned `179`, with line `140` expecting `>= 1` audit log vs cleaned `0`). Filtered `test_core_logic_fixes.py` subset (`8 selected`) passed (`8 passed in 48.75s`). |
+
+### 12.2 Code-Verified Cross-Layer Divergences & Technical Debt
+
+Direct full-codebase reading uncovered seven concrete cross-layer mismatches that engineers should keep in mind before modifying pipelines or migrating to Teradata:
+
+1. **`market_baseline_stats` Stored by ETL vs. Unused at Runtime (Definition Mismatch):**
+   - `scripts/ingest_market_eod.py` writes **single-day** 180-session rolling `mean`/`std` of `total_traded_quantity` and `daily_return` directly from `input_df` (without reading prior SQLite history on incremental loads).
+   - Runtime `SurveillanceEngine` **ignores `market_baseline_stats` completely** and computes **2-stage rolling means** (`mean`/`std` of **15-day moving averages** across the prior `180` sessions). Direct column substitution would alter every Price Z and Volume Z score!
+2. **`MarketCalendarService` vs. `trading_session_calendar` SQL Table:**
+   - `ingest_market_eod.py` populates SQL `trading_session_calendar` (`179` rows matching `daily_market_eod` dates `2025-02-11`..`2025-11-03`), yet `MarketCalendarService` reads only [`backend/data/market_calendar.json`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/data/market_calendar.json) (`"2026"` holidays only), and `get_available_trading_dates()` reads `DISTINCT trade_date FROM daily_market_eod`.
+3. **SQL View vs. Python Engine Upper-Circuit Logic:**
+   - SQL view `v_daily_surveillance_summary` defines `is_upper_circuit_hit = CASE WHEN close_price >= upper_circuit_limit THEN 1 ELSE 0 END`.
+   - Runtime `SurveillanceEngine` Metric 4 evaluates `intraday high >= 0.90 * daily_band`, catching stocks hitting upper bands intraday without locking at close.
+4. **`Client360Drawer` Component Built But Unwired in Workspace:**
+   - [`components/investigation/client-360-drawer.tsx`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/investigation/client-360-drawer.tsx), [`fetchClient360()`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/lib/api.ts#L550), `onSelectPan` props on [`ParticipantsTab`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/investigation/tabs/participants-tab.tsx) / [`ShareholdersTab`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/components/investigation/tabs/shareholders-tab.tsx), and `GET /api/v1/clients/pan/{pan}` exist, yet `InvestigationWorkspace` does not currently render `<Client360Drawer />` or pass an `onSelectPan` handler.
+5. **Reversal Pairs (RTR) & Circular Trade Loops Omitted From Dual Exports:**
+   - `SurveillanceEngine.analyze_participants()`, `GET /scrip/{id}/participants`, and UI `ParticipantsTab` include `reversal_pairs` and `circular_loops`, whereas `excel_exporter.py` Sheet 5 (`Participant_Surveillance`) exports only 4 tables and `surveillance-dossier-pdf.tsx` Page 5 exports only 2 tables (volume share + counterparty pairs).
+6. **Mixed 180-Day Price Change Semantics in API & UI:**
+   - Metric 1 `price_rise_pct` measures **`last15_high` vs adjusted `close_{T-180}`**. Meanwhile, `summary.price_change_pct` (`get_scrips_summary` & `get_scrip_detail`) and the chart header % compare **`latest_close` vs adjusted `close_{T-180}`** (or earliest close in timeframe).
+7. **Configuration Formatting Quirk (`.env.example`) & Upload Persistence Scope:**
+   - [`.env.example`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/.env.example) line `14` contains leading whitespace formatting (`_SECRET_KEY=...` instead of `PVASF_SECRET_KEY=...`) and comments referencing `:8000` instead of FastAPI's current `:8005` default.
+   - `POST /api/v1/surveillance/upload-eod` loads uploaded CSV/Excel data into `service.current_df` **in RAM only** (ephemeral across backend restarts), unlike CLI `ingest_market_eod.py` which commits to `daily_market_eod`.
+
+### 12.3 Teradata Vantage MPP & Ingestion Pre-Computation Alignment Blueprint
+
+To offload statistical computation cleanly to **Teradata Vantage MPP** (using `PARTITION BY symbol ORDER BY trade_date`, Monthly PPI `RANGE_N(trade_date ...)`, and `(symbol, trade_date)` NUPI) **with zero mathematical drift from `SurveillanceEngine`**, window SQL MUST mirror PVASF's exact **2-stage rolling average**, `* 100` percentage-point scaling, and **`180 PRECEDING AND 1 PRECEDING`** background exclusion:
 
 ```sql
--- ======================================================================================
--- MODULE 1: Client KYC & Demat Account Registry
--- ======================================================================================
-
--- Table 1.1: client_identity_master (7 columns)
-CREATE TABLE client_identity_master (
-    client_pan              VARCHAR(10)     NOT NULL PRIMARY KEY,
-    client_legal_name       VARCHAR(250)    NOT NULL,
-    entity_type             VARCHAR(30)     NOT NULL, -- 'INDIVIDUAL', 'CORPORATE', 'HUF', 'PROMOTER', 'FPI'
-    account_state           VARCHAR(20)     NOT NULL DEFAULT 'ACTIVE', -- 'ACTIVE', 'SUSPENDED', 'DORMANT', 'CLOSED'
-    residential_city        VARCHAR(100),
-    registration_date       DATE            NOT NULL,
-    risk_profile_grade      VARCHAR(10)     DEFAULT 'STANDARD' -- 'LOW', 'STANDARD', 'WATCHLIST', 'HIGH_RISK'
-);
-
--- Table 1.2: client_demat_accounts (9 columns)
-CREATE TABLE client_demat_accounts (
-    account_id              INTEGER         PRIMARY KEY AUTOINCREMENT,
-    client_pan              VARCHAR(10)     NOT NULL,
-    depository_id           VARCHAR(16)     NOT NULL, -- NSDL / CDSL DP Registration Code
-    beneficiary_acc_no      VARCHAR(20)     NOT NULL UNIQUE,
-    account_open_date       DATE            NOT NULL,
-    joint_holder_pan_2      VARCHAR(10),              -- Second Joint Account Holder (Connected entity)
-    joint_holder_pan_3      VARCHAR(10),              -- Third Joint Account Holder
-    is_poa_active           BOOLEAN         NOT NULL DEFAULT FALSE,
-    bank_account_masked     VARCHAR(20),
-    FOREIGN KEY (client_pan) REFERENCES client_identity_master (client_pan)
-);
-CREATE INDEX idx_demat_pan ON client_demat_accounts (client_pan);
-CREATE INDEX idx_demat_joint2 ON client_demat_accounts (joint_holder_pan_2);
-
--- ======================================================================================
--- MODULE 2: Scrip Master & Daily Market Prices
--- ======================================================================================
-
--- Table 2.1: daily_market_eod (20 columns)
-CREATE TABLE daily_market_eod (
-    record_id               INTEGER         PRIMARY KEY AUTOINCREMENT,
-    symbol                  VARCHAR(20)     NOT NULL,
-    trade_date              DATE            NOT NULL,
-    isin                    CHAR(12)        NOT NULL,
-    company_name            VARCHAR(200)    NOT NULL DEFAULT '', -- Registered corporate entity name
-    open_price              DECIMAL(15, 2)  NOT NULL,
-    day_high_price          DECIMAL(15, 2)  NOT NULL,
-    day_low_price           DECIMAL(15, 2)  NOT NULL,
-    close_price             DECIMAL(15, 2)  NOT NULL, -- Official 30-min VWAP consolidated close
-    total_traded_quantity   BIGINT          NOT NULL, -- Combined volume (NSE + BSE)
-    total_traded_value      DECIMAL(20, 2)  NOT NULL, -- Combined traded value (NSE + BSE)
-    upper_circuit_limit     DECIMAL(15, 2)  NOT NULL, -- Statutory daily upper price band
-    lower_circuit_limit     DECIMAL(15, 2),           -- Statutory daily lower price band
-    delivery_quantity       BIGINT,                   -- Delivery quantity for Screener Delivery %
-    prev_close_price        DECIMAL(15, 2),           -- Previous day consolidated close price
-    week_52_high_price      DECIMAL(15, 2),           -- Rolling 52-week highest traded price
-    week_52_low_price       DECIMAL(15, 2),           -- Rolling 52-week lowest traded price
-    base_price_180d         DECIMAL(15, 2),           -- [Inline baseline] T-180 closing price adjusted for splits
-    baseline_volume_mean    DECIMAL(18, 2),           -- [Inline baseline] 180-day baseline mean daily volume
-    baseline_volume_std     DECIMAL(18, 2),           -- [Inline baseline] 180-day baseline volume std
-    CONSTRAINT uk_market_symbol_date UNIQUE (symbol, trade_date)
-);
-CREATE INDEX idx_market_sym_date ON daily_market_eod (symbol, trade_date);
-CREATE INDEX idx_market_date ON daily_market_eod (trade_date);
-
--- Table 2.2: market_baseline_stats (9 columns)
-CREATE TABLE market_baseline_stats (
-    stat_id                 INTEGER         PRIMARY KEY AUTOINCREMENT,
-    symbol                  VARCHAR(20)     NOT NULL,
-    trade_date              DATE            NOT NULL,
-    base_price_180d         DECIMAL(15, 2)  NOT NULL, -- Closing price at T-180 (adjusted for splits)
-    baseline_volume_mean    DECIMAL(18, 2)  NOT NULL, -- 180-day baseline mean daily volume (mu_V)
-    baseline_volume_std     DECIMAL(18, 2)  NOT NULL, -- 180-day baseline volume standard deviation (sigma_V)
-    return_mean_180d        DECIMAL(12, 6)  DEFAULT 0.0, -- 180-day baseline mean daily return (mu_R)
-    return_std_180d         DECIMAL(12, 6)  DEFAULT 0.02, -- 180-day baseline return standard deviation (sigma_R)
-    peak_high_180d          DECIMAL(15, 2),           -- 180-day rolling highest price peak
-    FOREIGN KEY (symbol, trade_date) REFERENCES daily_market_eod (symbol, trade_date)
-);
-CREATE INDEX idx_baseline_sym_date ON market_baseline_stats (symbol, trade_date);
-
--- ======================================================================================
--- MODULE 3: Participant Level Metrics — Identifying Suspects
--- ======================================================================================
-
--- Table 3.1: participant_daily_trades (17 columns)
-CREATE TABLE participant_daily_trades (
-    trade_summary_id          INTEGER         PRIMARY KEY AUTOINCREMENT,
-    symbol                    VARCHAR(20)     NOT NULL,
-    trade_date                DATE            NOT NULL,
-    client_pan                VARCHAR(10)     NOT NULL,
-    client_legal_name         VARCHAR(250),             -- Registered legal name from KYC records
-    trading_member_id         VARCHAR(20),              -- Trading Member / Broker ID
-    buy_quantity              BIGINT          NOT NULL DEFAULT 0,
-    sell_quantity             BIGINT          NOT NULL DEFAULT 0,
-    buy_turnover_value        DECIMAL(20, 2)  NOT NULL DEFAULT 0.00,
-    sell_turnover_value       DECIMAL(20, 2)  NOT NULL DEFAULT 0.00,
-    gross_positive_ltp_value  DECIMAL(20, 2)  NOT NULL DEFAULT 0.00, -- Buy orders lifting ask (+₹ price push)
-    gross_negative_ltp_value  DECIMAL(20, 2)  NOT NULL DEFAULT 0.00, -- Sell orders hitting bid (-₹ price pull)
-    same_broker_wash_quantity BIGINT          DEFAULT 0,             -- Quantity matched within same broker/account
-    buy_trade_count           BIGINT          DEFAULT 0,             -- Number of executed buy trades
-    sell_trade_count          BIGINT          DEFAULT 0,             -- Number of executed sell trades
-    aggressor_buy_quantity    BIGINT          DEFAULT 0,             -- Buy volume executing as aggressive taker
-    client_category           VARCHAR(30)     DEFAULT 'INDIVIDUAL',  -- 'INDIVIDUAL', 'CORPORATE', 'PROMOTER', 'HNI', 'FPI'
-    CONSTRAINT uk_participant_sym_date_pan UNIQUE (symbol, trade_date, client_pan),
-    FOREIGN KEY (client_pan) REFERENCES client_identity_master (client_pan)
-);
-CREATE INDEX idx_part_sym_date ON participant_daily_trades (symbol, trade_date);
-CREATE INDEX idx_part_pan ON participant_daily_trades (client_pan);
-
--- ======================================================================================
--- MODULE 4: Counterparty Concentration & Matched Pairs
--- ======================================================================================
-
--- Table 4.1: counterparty_trade_pairs (16 columns)
-CREATE TABLE counterparty_trade_pairs (
-    pair_match_id             INTEGER         PRIMARY KEY AUTOINCREMENT,
-    symbol                    VARCHAR(20)     NOT NULL,
-    trade_date                DATE            NOT NULL,
-    buyer_pan                 VARCHAR(10)     NOT NULL,
-    buyer_legal_name          VARCHAR(250),             -- Buyer legal entity name from KYC records
-    seller_pan                VARCHAR(10)     NOT NULL,
-    seller_legal_name         VARCHAR(250),             -- Seller legal entity name from KYC records
-    buyer_tm_id               VARCHAR(20),
-    seller_tm_id              VARCHAR(20),
-    matched_quantity          BIGINT          NOT NULL,
-    matched_turnover_value    DECIMAL(20, 2)  NOT NULL,
-    pairwise_ltp_push_value   DECIMAL(15, 2)  DEFAULT 0.00, -- Upward price push contributed by trades between pair (Logic 1)
-    pairwise_ltp_push_value_logic_2 DECIMAL(15, 2) DEFAULT 0.00, -- Alternative price push methodology incorporating weighted aggressor volumes (Logic 2)
-    reverse_matched_quantity  BIGINT          DEFAULT 0,             -- Volume traded Seller -> Buyer (for RTR)
-    is_same_broker_wash       BOOLEAN         NOT NULL DEFAULT FALSE, -- TRUE if buyer_tm_id == seller_tm_id
-    algo_execution_flag       SMALLINT        DEFAULT 0,             -- 0=Manual, 1=Algo/HFT, 2=DMA
-    FOREIGN KEY (buyer_pan) REFERENCES client_identity_master (client_pan),
-    FOREIGN KEY (seller_pan) REFERENCES client_identity_master (client_pan)
-);
-CREATE INDEX idx_cpty_sym_date ON counterparty_trade_pairs (symbol, trade_date);
-CREATE INDEX idx_cpty_buyer ON counterparty_trade_pairs (buyer_pan);
-CREATE INDEX idx_cpty_seller ON counterparty_trade_pairs (seller_pan);
-
--- ======================================================================================
--- MODULE 5: Shareholder Statistics & Large Holdings
--- ======================================================================================
-
--- Table 5.1: shareholding_summary (11 columns)
-CREATE TABLE shareholding_summary (
-    filing_id                 INTEGER         PRIMARY KEY AUTOINCREMENT,
-    symbol                    VARCHAR(20)     NOT NULL,
-    quarter_code              VARCHAR(10)     NOT NULL, -- 'Q126', 'Q226', 'Q326', 'Q426'
-    filing_date               DATE            NOT NULL,
-    category_type             VARCHAR(40)     NOT NULL, -- 'PROMOTER_GROUP', 'TOP_1_PCT_PUBLIC', 'GENERAL_PUBLIC_FLOAT'
-    total_shares_count        BIGINT          NOT NULL,
-    holding_percentage        DECIMAL(6, 2)   NOT NULL,
-    pledged_shares_percentage DECIMAL(6, 2)   DEFAULT 0.00,
-    locked_in_shares_percentage DECIMAL(6, 2) DEFAULT 0.00, -- Pre-IPO or Promoter statutory lock-in
-    unique_holding_pans       INTEGER,
-    avg_daily_trading_pans    INTEGER         DEFAULT 0, -- Average unique trading PAN count per day
-    CONSTRAINT uk_shldng_sym_qtr_cat UNIQUE (symbol, quarter_code, category_type)
-);
-CREATE INDEX idx_shldng_sym_date ON shareholding_summary (symbol, filing_date);
-
--- Table 5.2: large_shareholders_registry (9 columns)
-CREATE TABLE large_shareholders_registry (
-    record_id                 INTEGER         PRIMARY KEY AUTOINCREMENT,
-    symbol                    VARCHAR(20)     NOT NULL,
-    quarter_code              VARCHAR(10)     NOT NULL,
-    holder_pan                VARCHAR(10)     NOT NULL,
-    holder_legal_name         VARCHAR(250)    NOT NULL,
-    holder_category           VARCHAR(30)     NOT NULL, -- 'PROMOTER', 'INSTITUTIONAL_DII', 'INSTITUTIONAL_FPI', 'PUBLIC_INDIVIDUAL'
-    shares_held               BIGINT          NOT NULL,
-    holding_percentage        DECIMAL(6, 2)   NOT NULL,
-    pledged_shares_count      BIGINT          DEFAULT 0,
-    FOREIGN KEY (holder_pan) REFERENCES client_identity_master (client_pan)
-);
-CREATE INDEX idx_large_shldr_sym_qtr ON large_shareholders_registry (symbol, quarter_code);
-
--- ======================================================================================
--- MODULE 6: Corporate Announcements & Price Adjustments
--- ======================================================================================
-
--- Table 6.1: corporate_events_feed (10 columns)
-CREATE TABLE corporate_events_feed (
-    event_id                  INTEGER         PRIMARY KEY AUTOINCREMENT,
-    symbol                    VARCHAR(20)     NOT NULL,
-    isin                      CHAR(12)        NOT NULL,
-    action_category           VARCHAR(40)     NOT NULL, -- 'BONUS', 'SPLIT', 'DIVIDEND', 'RIGHTS', 'BOARD_MEETING', 'AGM'
-    announcement_purpose      VARCHAR(500)    NOT NULL,
-    announcement_date         DATE            NOT NULL,
-    ex_date                   DATE,
-    record_date               DATE,
-    ratio_or_value            VARCHAR(50),              -- Execution ratio or dividend amount (e.g. '1:1', 'INR 4.50/sh')
-    dilution_factor           DECIMAL(8, 6)   DEFAULT 1.000000 -- Price adjustment multiplier (e.g. 0.500000 for 1:1 bonus)
-);
-CREATE INDEX idx_corp_sym_date ON corporate_events_feed (symbol, announcement_date);
-
--- Table 6.2: price_dilution_factors (5 columns)
-CREATE TABLE price_dilution_factors (
-    factor_id                 INTEGER         PRIMARY KEY AUTOINCREMENT,
-    symbol                    VARCHAR(20)     NOT NULL,
-    split_multiplier          DECIMAL(10, 6)  NOT NULL, -- e.g., 0.50 for 1:1 bonus, 0.10 for 10:1 split
-    valid_from_date           DATE            NOT NULL,
-    valid_thru_date           DATE            NOT NULL DEFAULT '9999-12-31'
-);
-CREATE INDEX idx_dilution_sym ON price_dilution_factors (symbol, valid_from_date);
-
--- ======================================================================================
--- MODULE 7: Market Trading Calendar & Broker Totals
--- ======================================================================================
-
--- Table 7.1: trading_session_calendar (4 columns)
-CREATE TABLE trading_session_calendar (
-    calendar_date             DATE            PRIMARY KEY,
-    is_trading_day            BOOLEAN         NOT NULL, -- TRUE if markets open; FALSE if holiday/weekend
-    holiday_name              VARCHAR(100),
-    is_special_auction        BOOLEAN         NOT NULL DEFAULT FALSE -- e.g., Diwali Muhurat Trading
-);
-
--- Table 7.2: broker_daily_summary (9 columns)
-CREATE TABLE broker_daily_summary (
-    broker_summary_id         INTEGER         PRIMARY KEY AUTOINCREMENT,
-    trading_member_id         VARCHAR(20)     NOT NULL,
-    trading_member_name       VARCHAR(250)    NOT NULL,
-    symbol                    VARCHAR(20)     NOT NULL,
-    trade_date                DATE            NOT NULL,
-    total_buy_volume          BIGINT          NOT NULL DEFAULT 0,
-    total_sell_volume         BIGINT          NOT NULL DEFAULT 0,
-    same_broker_wash_volume   BIGINT          NOT NULL DEFAULT 0,
-    total_turnover_value      DECIMAL(20, 2)  NOT NULL DEFAULT 0.00,
-    CONSTRAINT uk_broker_sym_date UNIQUE (trading_member_id, symbol, trade_date)
-);
-
--- ======================================================================================
--- MODULE 8: Scrip Scoring, Alert Watchlist & Audit Trail
--- ======================================================================================
-
--- Table 8.1: surveillance_alert_cases (14 columns)
-CREATE TABLE surveillance_alert_cases (
-    case_reference_id         INTEGER         PRIMARY KEY AUTOINCREMENT,
-    symbol                    VARCHAR(20)     NOT NULL,
-    observation_date          DATE            NOT NULL,
-    composite_risk_score      DECIMAL(5, 2)   NOT NULL, -- Score between 0.00 and 100.00
-    alert_severity_level      VARCHAR(15)     NOT NULL, -- 'LOW', 'MEDIUM', 'HIGH'
-    surveillance_status       VARCHAR(20)     NOT NULL DEFAULT 'ACTIVE', -- 'ACTIVE', 'SAFE', 'ESCALATED', 'CLOSED'
-    metric_price_rise_pct     DECIMAL(8, 2)   NOT NULL,
-    metric_price_zscore       DECIMAL(6, 2)   NOT NULL,
-    metric_volume_zscore      DECIMAL(6, 2)   NOT NULL,
-    metric_band_hit_days      INTEGER         NOT NULL,
-    metric_new_high_days      INTEGER         NOT NULL,
-    assigned_officer          VARCHAR(50),
-    investigation_notes       TEXT,
-    last_updated_time         TIMESTAMP       DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT uk_alert_sym_date UNIQUE (symbol, observation_date)
-);
-
--- Table 8.2: portal_user_accounts (10 columns)
-CREATE TABLE portal_user_accounts (
-    user_id                   INTEGER         PRIMARY KEY AUTOINCREMENT,
-    username                  VARCHAR(50)     NOT NULL UNIQUE,
-    email                     VARCHAR(100)    NOT NULL UNIQUE,
-    full_name                 VARCHAR(100)    NOT NULL DEFAULT '',
-    department                VARCHAR(100)    NOT NULL DEFAULT 'Market Conduct',
-    password_hash             VARCHAR(255)    NOT NULL,
-    assigned_role             VARCHAR(20)     NOT NULL DEFAULT 'Viewer', -- 'Admin', 'Analyst', 'Viewer'
-    is_account_active         BOOLEAN         NOT NULL DEFAULT TRUE,
-    created_timestamp         TIMESTAMP       DEFAULT CURRENT_TIMESTAMP,
-    last_login_at             TIMESTAMP
-);
-CREATE UNIQUE INDEX idx_portal_username ON portal_user_accounts (username);
-
--- Table 8.3: compliance_audit_logs (8 columns)
-CREATE TABLE compliance_audit_logs (
-    log_id                    INTEGER         PRIMARY KEY AUTOINCREMENT,
-    log_timestamp             TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    username                  VARCHAR(50)     NOT NULL,
-    role                      VARCHAR(20)     NOT NULL DEFAULT 'Analyst',
-    action_code               VARCHAR(100)    NOT NULL, -- 'MARK_SAFE', 'RECALIBRATE_MODEL', 'EXPORT_REPORT'
-    target_entity             VARCHAR(50),              -- e.g. Stock symbol or Config key
-    action_narrative          TEXT            NOT NULL,
-    client_ip_address         VARCHAR(45)
-);
-CREATE INDEX idx_audit_log_timestamp ON compliance_audit_logs (log_timestamp);
-CREATE INDEX idx_audit_log_username ON compliance_audit_logs (username);
-CREATE INDEX idx_audit_log_action ON compliance_audit_logs (action_code);
+-- Exact Teradata Vantage / ANSI SQL equivalent of SurveillanceEngine Metrics 1-3 baselines
+-- Uses 3 stages so no OLAP window function is nested inside another OVER(...) clause.
+WITH step1_returns AS (
+    SELECT
+        symbol,
+        trade_date,
+        close_price,
+        day_high_price,
+        total_traded_quantity,
+        ((close_price - NULLIF(LAG(close_price, 1) OVER (PARTITION BY symbol ORDER BY trade_date), 0))
+            / NULLIF(LAG(close_price, 1) OVER (PARTITION BY symbol ORDER BY trade_date), 0)) * 100.0 AS daily_ret_pct,
+        -- Close at T-180 (falls back to earliest close when < 181 sessions exist)
+        COALESCE(
+            LAG(close_price, 180) OVER (PARTITION BY symbol ORDER BY trade_date),
+            FIRST_VALUE(close_price) OVER (
+                PARTITION BY symbol ORDER BY trade_date ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+            )
+        ) AS base_price_180d
+    FROM daily_market_eod
+),
+step2_15d_rolling AS (
+    SELECT
+        symbol,
+        trade_date,
+        close_price,
+        day_high_price,
+        total_traded_quantity,
+        base_price_180d,
+        -- Stage 1: 15-session rolling averages
+        AVG(total_traded_quantity) OVER (
+            PARTITION BY symbol ORDER BY trade_date ROWS BETWEEN 14 PRECEDING AND CURRENT ROW
+        ) AS vol_15d_avg,
+        AVG(daily_ret_pct) OVER (
+            PARTITION BY symbol ORDER BY trade_date ROWS BETWEEN 14 PRECEDING AND CURRENT ROW
+        ) AS ret_15d_avg_pct,
+        MAX(day_high_price) OVER (
+            PARTITION BY symbol ORDER BY trade_date ROWS BETWEEN 180 PRECEDING AND 1 PRECEDING
+        ) AS prior_180d_peak_high
+    FROM step1_returns
+)
+-- Step 3: Evaluate prior 180-session μ and sample σ (excluding current row t)
+SELECT
+    symbol,
+    trade_date,
+    base_price_180d,
+    prior_180d_peak_high,
+    AVG(vol_15d_avg) OVER (
+        PARTITION BY symbol ORDER BY trade_date ROWS BETWEEN 180 PRECEDING AND 1 PRECEDING
+    ) AS vol_15d_bg_mean,
+    STDDEV_SAMP(vol_15d_avg) OVER (
+        PARTITION BY symbol ORDER BY trade_date ROWS BETWEEN 180 PRECEDING AND 1 PRECEDING
+    ) AS vol_15d_bg_std,
+    AVG(ret_15d_avg_pct) OVER (
+        PARTITION BY symbol ORDER BY trade_date ROWS BETWEEN 180 PRECEDING AND 1 PRECEDING
+    ) AS ret_15d_bg_mean,
+    STDDEV_SAMP(ret_15d_avg_pct) OVER (
+        PARTITION BY symbol ORDER BY trade_date ROWS BETWEEN 180 PRECEDING AND 1 PRECEDING
+    ) AS ret_15d_bg_std
+FROM step2_15d_rolling;
 ```
 
-### 7.3 Analytical Surveillance Views (3 Production SQL Views)
+**Production Scaling Prerequisites Before Cutting Over From In-Process Calculation:**
 
-The database schema defines 3 pre-aggregated SQL views that serve as high-performance reporting projections:
-
-```sql
--- View 1: v_daily_surveillance_summary
--- Joins daily_market_eod with baseline metrics to compute daily returns, price changes, and circuit flags
-CREATE VIEW v_daily_surveillance_summary AS
-SELECT 
-    d.symbol,
-    d.trade_date,
-    d.close_price,
-    d.prev_close_price,
-    ROUND(((d.close_price - COALESCE(d.prev_close_price, d.close_price)) / NULLIF(d.prev_close_price, 0)) * 100.0, 2) AS price_change_pct,
-    d.total_traded_quantity,
-    d.total_traded_value,
-    d.upper_circuit_limit,
-    d.lower_circuit_limit,
-    CASE WHEN d.close_price >= d.upper_circuit_limit THEN 1 ELSE 0 END AS is_upper_circuit_hit,
-    d.baseline_volume_mean,
-    d.baseline_volume_std
-FROM daily_market_eod d;
-
--- View 2: v_participant_conduct_ranking
--- Aggregates participant trades to compute net LTP impact (+₹ lifting ask minus -₹ hitting bid)
-CREATE VIEW v_participant_conduct_ranking AS
-SELECT 
-    p.symbol,
-    p.trade_date,
-    p.client_pan,
-    p.client_legal_name,
-    p.trading_member_id,
-    p.buy_quantity,
-    p.sell_quantity,
-    p.buy_turnover_value,
-    p.sell_turnover_value,
-    p.gross_positive_ltp_value,
-    p.gross_negative_ltp_value,
-    (p.gross_positive_ltp_value - p.gross_negative_ltp_value) AS net_ltp_impact,
-    p.same_broker_wash_quantity,
-    p.client_category
-FROM participant_daily_trades p;
-
--- View 3: v_counterparty_concentration
--- Exposes buyer-seller pairings with turnover, pairwise price push, and wash flags
-CREATE VIEW v_counterparty_concentration AS
-SELECT 
-    c.symbol,
-    c.trade_date,
-    c.buyer_pan,
-    c.buyer_legal_name,
-    c.seller_pan,
-    c.seller_legal_name,
-    c.buyer_tm_id,
-    c.seller_tm_id,
-    c.matched_quantity,
-    c.matched_turnover_value,
-    c.pairwise_ltp_push_value,
-    c.is_same_broker_wash,
-    c.algo_execution_flag
-FROM counterparty_trade_pairs c;
-```
+1. **Incremental Window History in ETL:** Before reading `market_baseline_stats` from SQLite ingestion, `scripts/ingest_market_eod.py` must load the prior ~200 sessions from `daily_market_eod` per symbol during incremental runs; otherwise daily 1-day uploads yield `NULL`/`1`-row baselines.
+2. **2-Stage Rolling Parity:** Update both SQLite ETL and Teradata views to store mean/std of **`15`-day moving averages** (or parameterize window length `15`) rather than raw single-day values, preserving exact `1.645` / `2.33` / `3.09` outlier calibration.
+3. **Flexible Weight & Window Re-Scoring:** Keeping raw `z`-inputs / sub-scores allows `POST /api/v1/surveillance/weights` and `?window_days=` slider interactions to re-score instantly, whereas hard-baking composite `risk_score` at Teradata ingestion freezes custom `window_days` and dynamic weight experimentation.
 
 ---
 
-## 8. End-to-End System Data Lineage
-
-```
- ┌────────────────────────────────────────────────────────────────────────────────────────┐
- │ 0. UPSTREAM CANONICAL EXCEL FEEDS (399,572 Cumulative Production Records)              │
- │    - result_part1.xlsx & result_part2.xlsx (333,974 Market EOD Rows across 2,191 scrips)│
- │    - client_data.xlsx (58,898 Participant Execution Records across 3 Scrips)           │
- │    - PAN_PAIR_GUJRAFFIA.xlsx (2,713 Pairs) & PAN_PAIR_SKMEGGPROD.xlsx (3,987 Pairs)    │
- └───────────────────────────────────────────┬────────────────────────────────────────────┘
-                                             │ High-Performance Python Ingestion Pipelines
- ┌───────────────────────────────────────────▼────────────────────────────────────────────┐
- │ 1. INGESTION PIPELINES & 15-TABLE REGULATORY WAREHOUSE (854,061+ Genuine Records)      │
- │    - scripts/ingest_market_eod.py -> daily_market_eod & market_baseline_stats (667,948)│
- │    - scripts/ingest_client_data.py -> participant_daily_trades, KYC & Demat (177,682) │
- │    - scripts/ingest_pan_pairs.py -> counterparty_trade_pairs (6,700 records, 16 cols)  │
- │    - trading_session_calendar (426 sessions) & compliance_audit_logs (1,304+ records)  │
- └───────────────────────────────────────────┬────────────────────────────────────────────┘
-                                             │ SQLAlchemy 2.0 Pool (or SQLite Local DB)
- ┌───────────────────────────────────────────▼────────────────────────────────────────────┐
- │ 2. FASTAPI SURVEILLANCE ENGINE SERVICE LAYER                                            │
- │    - surveillance_service.py: Evaluates 5 scoring metrics, baselines, and major holders│
- │    - excel_exporter.py: Generates multi-sheet institutional Excel workbook (.xlsx)     │
- │    - trade_matches_service.py: Reconstructs execution records and wash metrics          │
- │    - client_service.py: Cross-references exchange tokens to demat accounts for 360°    │
- │    - market_calendar_service.py: Validates trading sessions against calendar table    │
- └───────────────────────────────────────────┬────────────────────────────────────────────┘
-                                             │ JSON REST Endpoints (/api/v1/*) + Binary Streaming
- ┌───────────────────────────────────────────▼────────────────────────────────────────────┐
- │ 3. NEXT.JS CENTRALIZED API CLIENT (`lib/api.ts`)                                       │
- │    - Injects Authorization Bearer token via `fetchWithAuth` (concurrency-safe lock)    │
- │    - Coordinates `downloadScripExcel` binary streams & Auto-Print PDF triggers         │
- │    - Auto-refreshes expired sessions and handles network fallbacks                     │
- └───────────────────────────────────────────┬────────────────────────────────────────────┘
-                                             │
-      ┌──────────────────────────────────────┼──────────────────────────────────────┐
-      ▼                                      ▼                                      ▼
-Dashboard (Route: `/`)             Forensic Workspace                    Audit Trail (Route: `/history`)
-- Watchlist Table & Clean URLs     (Route: `/analysis/[symbol]`)         - Immutable compliance_audit_logs
-- Two-Tier Surveillance Toolbar    - 4-Tab Forensic Investigation        - Action Filter & CSV Export
-- Alphabet Segmented Allotment     - Client 360° Demographics Drawer     - Search Pre-fill Integration
-- Sticky Scrip Column & Triggers   - Major Shareholders Table (≥5% flag) - Full Operational History
-- 4 Subtle Pastel Risk KPI Cards   - Enhanced Macro P&L (`Cr`/`L`)       - Live User Event Logging
-```
-
-> [!NOTE]
-> **Dynamic Surveillance Watchlist (19 Alerts) vs Historical Cases (13 Records)**:
-> In production operations, the dashboard watchlist (`GET /api/v1/surveillance/watchlist?date=2025-11-03`) dynamically evaluates all 2,117 listed scrips meeting the minimum session criterion ($\ge 30$ trading days) against active calibrated weights ($20\%$ each) and threshold ($60.0$). This live vector evaluation identifies **19 active alert scrips** on `2025-11-03` (`BINANIIND`, `HYBRIDFIN`, `INFOMEDIA`, `LOTUSEYE`, `SKMEGGPROD`, `STALLION`, `GUJRAFFIA`, `KAUSHALYA`, `RELIABLE`, `BHAGYANGR`, `ORTINGLOBE`, `TDPOWERSYS`, `ATLANTAA`, `IZMO`, `MASKINVEST`, `NACLIND`, `OCCL`, `SOMATEX`, `VIJIFIN`). In contrast, the physical database table `surveillance_alert_cases` contains **13 pre-populated historical triage case dossiers** preserved for static baseline testing and retrospective review.
-
-### 8.1 Offline Data Storage & External Backup Manifest (What to Keep / Download)
-
-Because confidential exchange market data and proprietary participant executions cannot be committed to public/remote Git repositories, `.gitignore` excludes all `.db` databases and large raw `.xlsx` data files.
-
-When backing up the system externally (e.g. Google Drive, AWS S3, local encrypted drive) or setting up the platform on another computer:
-
-| Priority | File Name | Size | Target Location in Project | Role & Importance |
-| :---: | :--- | :---: | :--- | :--- |
-| 🔴 **ESSENTIAL** | **`surveillance.db`** | **145 MB** | `backend/db/surveillance.db` | **Unified Relational Production Database**.<br/>Contains all **854,061+ physical records** across all 15 normalized tables (OHLCV, 180D baselines, KYC, demat accounts, participant trades, counterparty pairs).<br/>**If you preserve this single file, the entire platform runs immediately with 100% full data without needing any ingestion steps.** |
-| 🟡 **RAW FEED** | **`result_part1.xlsx`** | 19.1 MB | Project Root (`/`) | `scripts/ingest_market_eod.py` (EOD Market Part 1: 176k rows) |
-| 🟡 **RAW FEED** | **`result_part2.xlsx`** | 17.2 MB | Project Root (`/`) | `scripts/ingest_market_eod.py` (EOD Market Part 2: 158k rows) |
-| 🟡 **RAW FEED** | **`client_data.xlsx`** | 4.3 MB | Project Root (`/`) | `scripts/ingest_client_data.py` (Participant trades & KYC: 58k rows) |
-| 🟡 **RAW FEED** | **`PAN_PAIR_GUJRAFFIA.xlsx`** | 222 KB | Project Root (`/`) | `scripts/ingest_pan_pairs.py` (Bilateral matched pairs: 2,713 rows) |
-| 🟡 **RAW FEED** | **`PAN_PAIR_SKMEGGPROD.xlsx`**| 325 KB | Project Root (`/`) | `scripts/ingest_pan_pairs.py` (Bilateral matched pairs: 3,987 rows) |
-| 🟢 **DELIVERABLE** | `PVASF_Production_Full_Data.xlsx` | 984 KB | Project Root (`/`) | Institutional master Excel dataset export workbook |
-| 🟢 **DELIVERABLE** | `PVASF_Sample_Data_Package.zip` | 1.3 MB | Project Root (`/`) | Standalone regulatory sample package with all CSV feeds |
-| 🟢 **BACKUP DB** | `archive/database_backups/my_database.db` | 2.2 MB | `archive/database_backups/` | Historical development database snapshot |
-
-> [!TIP]
-> **Portability Rule**: To run on any new PC, you only need to copy [`backend/db/surveillance.db`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/db/surveillance.db) (145 MB) into `backend/db/`. Run `npm install` and `pip install -r backend/requirements.txt`, and the full system is immediately functional.
-
----
-
-## 9. UI/UX Blueprint, Navigation & Component Architecture
-
-### 9.1 Design System & Visual Standards
-- **Institutional Dark Slate Glassmorphism**: High-contrast dark-slate panels (`bg-slate-900/95 backdrop-blur-md`), elevated border styling, and crisp typography.
-- **Downward Non-Clipping Tooltips**: Table header and KPI tooltips open downward (`top-full mt-2`) with custom edge alignments, preventing clipping inside `overflow-auto` containers.
-- **Clean Iconography**: Standard `Info` (`i`) icons across all metrics, trigger filter pills, and column headers.
-- **Responsive 4-Column Layouts**: Participant tables use 4 proportional columns with responsive layouts, eliminating horizontal scrollbars.
-
-### 9.2 Page Routes & Workflow Matrix
-
-| Page Route | Purpose | Key UI Components & Interactions |
-| :--- | :--- | :--- |
-| **`/`** | Executive Watchlist Dashboard | **Trading Date Picker** (clean date display, holiday-aware auto-fallback with Toast alert, popover directly opening to calendar grid), quick day-shifters (`Prev Day`, `Next Day` only, purged of `Latest EOD`), 4 subtle pastel Risk KPI summary cards (`High Risk`, `Medium`, `Low`, `All Risks`), 15D Analysis Window indicator readout badge, dynamic triage cutoff badge (`Score ≥ 60.0`), Risk Distribution Progress Bar, and **Watchlist Table** featuring a **Two-Tier Controls Toolbar** (Tier 1: Search + Export CSV / Reset filters; Tier 2: Scrip Alphabet Allotment segmented control `ALL | A-E | F-J | K-O | P-T | U-Z` per PVASF §2 & §5, Triggers bar, and live scrip count), sticky first column (`Scrip`), 1-click sortable headers, clean URLs (purged of exchange params), and direct "Analyze" action triggers. |
-| **`/analysis/[symbol]`** | Forensic Analysis Workspace | **Clean Top Command Bar** with direct institutional export actions (`Download Excel`, `Download PDF`, `Preview`), unified observation bar, **Client 360° Demographics Slide-Over Drawer** (with dynamic TM ID resolution), and **4 Dedicated Surveillance Tabs** adhering to the Zero-Mock Data Policy:<br/>• **`Overview`**: Dual-Axis Master Chart (default 6M/180D baseline, 20 & 50 DMA toggles, traded volume, Screener Delivery %, 15D window overlay), 3-Pillar Statistical Deck (**Price Rise**, **Price Z-Score**, **Volume Z-Score** with clean statistical labels and zero clause section numbers), Price Band Breakout Card (clean 5% daily price band format), Anomaly Event Breakout Matrix, 5-Parameter Radar, and Alert Drivers Chart.<br/>• **`Shareholders`**: Executive Day $t$ / 15D KPI summary cards, Comparative Table 1 (Capital Structure Day $t$ vs $T-180$), Comparative Table 2 (PAN Delivery Demographics with percentage-only Net Change), and **Table 3: Major Shareholders Registry** with substantial ownership badges (`Substantial (≥ 5%)`, `Promoter`, `Standard`). Renders clean empty state when quarterly filings are pending.<br/>• **`Corporate Actions`**: Exchange disclosures timeline, board meetings, bonus/split/dividend events, and dilution adjustment factors. Renders clean empty state when disclosures are pending.<br/>• **`Participants`**: Row 1: Side-by-side tables for **Gross Positive LTP Contribution** ($+₹$ lifting ask) and **Gross Negative LTP Contribution** ($-₹$ hitting bids) with legal entity names; Row 2: **Concentrated Volume Share** and **Counterparty Concentration** (`n1 ⇄ n2`, `p1 ⇄ p2`, with pairwise LTP push preserved in DB but ignored in active display to prioritize volume); Row 3: **Enhanced Net P&L — Top Trading Beneficiaries** with macro scale labels (`+₹X.XX Cr` or `+₹X.XX L`) alongside exact rupee values. |
-| **`/analyse/[symbol]`** | Backward-Compatible Route Alias | Asynchronous server redirect forwarding traffic to `/analysis/[symbol]`. |
-| **`/history`** | Immutable System Audit Trail | Live feed from `compliance_audit_logs`, action filtering, search query pre-fill (`/history?search=SYMBOL`), and CSV exporter. |
-| **`/settings`** | Model Calibration & User Admin | **Model Configuration Tab** (5 parameter weight sliders summing to 100%, alert cutoff threshold input, 1-click **Reset to Defaults**), **User Management Tab** (provision users, switch RBAC roles, toggle active/suspended status with anti-lockout protection), and **Security Audit Trail Tab**. |
-
-### 9.3 Institutional Dossier Export Architecture (Excel & PDF Engines)
-
-To support regulatory submissions, compliance committee review, and offline audit distribution, the platform features a **Dual Dossier Export Architecture**:
-
-#### 1. Server-Side Institutional Excel Generator (`backend/services/excel_exporter.py`)
-- **Technology & Engine**: Built with `openpyxl`, generating a structured, multi-sheet workbook (`.xlsx`) streamed directly via `StreamingResponse` from `GET /api/v1/surveillance/scrip/{scrip_id}/export-excel`.
-- **Institutional Visual Standards**:
-  - **Calibri Typography**: Strict typographic hierarchy (`FONT_TITLE`, `FONT_SEC_HEADER`, `FONT_TH`, `FONT_BOLD`, `FONT_REGULAR`, `FONT_MUTED`, `FONT_KPI_VAL`).
-  - **Refined Color Palette**: Institutional dark slate `#1E293B` title banners, `#334155` table headers with white text, `#F1F5F9` subheaders, `#F8FAFC` zebra striping and KPI card backgrounds, and subtle `#E2E8F0` cell borders.
-  - **Native Excel Formats**: Explicit formatting for currencies (`₹#,##0.00`), percentages (`0.00%`), integers (`#,##0`), and dates (`YYYY-MM-DD`).
-  - **Active Gridlines & Freeze Panes**: Every worksheet explicitly enforces visible gridlines (`showGridLines = True`) and locks header panes (`A5`, `A7`, `A9`).
-- **5 Comprehensive Worksheets (Zero Mock Data)**:
-  1. **`Executive_Scorecard`**: Security master profile, 6 KPI cards, Quantitative Anomaly Scoring Matrix with live native Excel formulas (`=D{row}*4` and `=SUM(...)`), and automated regulatory case findings narrative.
-  2. **`Market_Dynamics`**: 180-trading-day OHLCV time series, 20 DMA and 50 DMA moving averages, daily Close-to-Close returns, Return Z-Scores, Volume Z-Scores, Circuit Band Hit indicators, and rolling 180-day new high breakout flags.
-  3. **`Shareholding_Structure`**: Capital distribution comparing Day $t$ vs $T-180$ (Promoter % vs Public float), granular individual promoter holdings with entity names and share counts, top 1% institutional/public shareholders, and pledged float analysis (or clean empty state note if pending quarterly feed).
-  4. **`Corporate_Actions`**: 15-day chronological disclosure ledger with material impact categorizations (Splits, Bonuses, Dividends, AGMs, Board Meetings) and sentiment indicators (or clean empty state note if no disclosures).
-  5. **`Participant_Surveillance`**: Concentrated market participants by traded volume, Gross Positive LTP Contribution (entities lifting price), Gross Negative LTP Contribution (entities depressing price), Bilateral Counterparty Pairs with matched turnover and Trade Reversal Ratio (RTR), DFS Directed Circular Trading Loops ($A \to B \to C \to A$), and Mark-to-Market Realized/Unrealized P&L calculations.
-
-#### 2. Client-Side Vector-Accurate A4 PDF Dossier Generator (`components/investigation/surveillance-dossier-pdf.tsx`)
-- **Technology & Layout Engine**: Pure React/Tailwind printable document component paired with strict `@media print` CSS rules in `app/globals.css`. Isolates the root container (`#surveillance-dossier-print-root`), suppresses normal page UI, and enforces exact A4 page boxes (`275mm` height, zero margin overflow, `page-break-after: always`).
-- **Vector Graphics & Radar Visualization**: Features an in-component SVG vector radar chart (`VectorRadarChart`) calculating exact polar coordinates for all 5 surveillance parameters without clipping, external image dependencies, or canvas pixelation.
-- **Dual User Modes**:
-  1. **In-Modal Dossier Preview**: Interactive preview modal with sticky header, close trigger (`Escape` key), and fluid zoom slider (`0.5x` to `1.5x` with 1-click reset to `1.0x`), allowing investigators to inspect document layout before printing.
-  2. **Instant Background Auto-Print Trigger**: When clicked from the header command bar (`Download PDF`), the modal opens with `autoPrint={true}`, immediately invoking `window.print()` after rendering and providing a seamless "Save as PDF" / Print workflow.
-- **5 Standalone Printable Pages**:
-  - **Page 1**: Executive Cover & 5-Parameter Surveillance Scorecard (Security Profile, Radar Chart, 6 KPI cards, Quantitative Scoring Matrix, Case Findings narrative).
-  - **Page 2**: Market Dynamics, Price-Volume & 15-Day Trading Ledger (15-day tabular trading ledger with OHLCV, net returns, daily Z-scores, and breakout markers).
-  - **Page 3**: Shareholding Pattern & Ownership Concentration (Day $t$ vs $T-180$ comparison table, individual promoter entity holdings, and top 1% public holdings).
-  - **Page 4**: Regulatory Disclosures & Corporate Actions (Chronological exchange disclosures, material impact classifications, and dilution factors).
-  - **Page 5**: High-Volume Trading Entities & Participant Surveillance (Volume concentration rankings, Gross Positive/Negative LTP contribution tables, counterparty pairs, circular loops, and P&L audit).
-
-### 9.4 Decommissioned Legacy Artifacts & Clean Interface Directives
-
-To eliminate simulated mock workflows, reduce cognitive overhead, and maintain institutional integrity, the following components and patterns were permanently decommissioned:
-1. **Mock Case Management Purge**: Decommissioned simulated ticket workflow buttons (`Mark Safe`, `Reopen`, `Active Surveillance` status toggle, and `Audit Log` button) from the investigation workspace. The system functions as a pure, authoritative forensic intelligence engine.
-2. **Artificial Venue Toggles Decoupled**: Completely retired the `ExchangeScopeSelector` (`ALL | NSE | BSE`) and removed `exchange` URL query parameters from the dashboard (`app/page.tsx`) and investigation workspace (`app/analysis/[symbol]/page.tsx`). Upstream warehouse data in `daily_market_eod` is already pre-consolidated across venues.
-3. **Purge of Section Clause Numbering**: Eliminated rigid numbering prefixes (`2.1`, `2.2`, `2.3`) from UI cards and tooltips in favor of clean, human-readable titles: **Price Rise**, **Price Z-Score**, and **Volume Z-Score**.
-4. **Clean Price Band Wording**: Updated price band anomaly metrics from `±5% daily exchange price band` to canonical `5% daily exchange price band` (removing redundant `±`).
-5. **Subtle Pastel Risk KPI Cards**: Redesigned dashboard triage summary into 4 clean, pastel-tinted cards dynamically computed from the calibrated triage cutoff threshold ($\text{Cutoff} = 60.0$): `High Risk` (Alert Score $\ge \text{Threshold}$ [$\ge 60$], rose), `Medium` (Alert Score $0.6 \times \text{Threshold}$ to $\text{Threshold}-1$ [$36\text{--}59$], amber), `Low` (Alert Score $< 0.6 \times \text{Threshold}$ [$< 36$], emerald), and `All Risks` (Total Securities, slate).
-6. **Shareholder Card & Demographics Streamlining**: Removed redundant Day $T-180$ baseline subtitle footers from the 4 executive KPI cards in the Shareholders tab, removed cluttering parenthetical percentage labels from Unique PAN and Average Trading PAN count delta badges, and streamlined Table 2 (`PAN Delivery Demographics & Trading Activity`)'s `Net Change (Delta)` column to display clean, dedicated percentage deltas.
-7. **Trading Date Picker Trigger & Popover Decluttering**: Removed `T-` relative index and `Latest` badge pills from the trigger button, rendering a clean, pure date string (`DD Mon YYYY`). The popover opens directly to the interactive calendar month grid with green active session indicator dots and date range footer, having completely eradicated the redundant top shortcut row (`Latest EOD | T-1 | T-5 | T-15`).
-8. **Day-Shift Navigation Streamlining**: Removed the redundant `Latest EOD` button from the dashboard day shifter, leaving clean, intuitive `Prev Day` and `Next Day` navigation controls.
-9. **Analysis Window Terminology Harmonization**: Standardized all references from "15D Surveillance Window" to **"15D Analysis Window"** across the dashboard readout badge, workspace observation header, charts, and API query parameters.
-10. **Corporate Actions & Gross LTP Naming Alignment**: Renamed the 3rd workspace tab and 4th Excel worksheet to **"Corporate Actions"** (and PDF dossier Page 4 to **"Regulatory Disclosures & Corporate Actions"**), accurately reflecting corporate actions (splits, bonuses, dividends, AGMs, dilution factors) alongside regulatory disclosures. Renamed LTP tables to **"Gross Positive LTP Contribution"** and **"Gross Negative LTP Contribution"** with full legal entity name resolution from `client_identity_master`.
-11. **Strict Zero-Mock Data Policy**: Completely purged synthetic mock test data from 5 warehouse tables (`broker_daily_summary`, `large_shareholders_registry`, `shareholding_summary`, `corporate_events_feed`, `price_dilution_factors`). UI tabs, Excel export sheets, and PDF pages display clean, institutional empty-state notices when upstream filings are pending, guaranteeing that every figure presented in the system is 100% empirical and verifiable against source feeds.
-12. **High-Resolution Fullscreen Chart Modal & Live HUD Toolbar**: Added a dedicated high-definition modal overlay (`expandedChart`) accessible via chart maximize buttons, featuring a sticky header with security symbol badge, title/subtitle, and ESC keyboard trigger. Integrated a live cursor crosshair HUD toolbar into the master surveillance chart displaying date, close price, % gain vs baseline, 20 DMA, 50 DMA, volume, delivery % (`D: xx%`), and dynamic volume surge badges (`Extreme Anomaly ≥ 3x 15D MA` in rose, `Elevated Surge ≥ 1.5x 15D MA` in amber), alongside 5 surveillance timeframes (`15D (Window) | 1M | 3M | 6M (180D Baseline) | Max`), interactive `15D Window` highlight toggle, and `Pump Anomaly Detected` quick-zoom trigger.
-13. **Two-Tier Surveillance Toolbar & Scrip Alphabet Allotment**: Restructured the watchlist table controls into an ergonomic two-tier Bloomberg-style layout: Tier 1 houses the search input (`Search scrip, company or ISIN...`) on the left and utility actions (`Reset filters`, `Export CSV`) on the right; Tier 2 houses the **Scrip Alphabet Allotment** segmented control (`ALL`, `A-E`, `F-J`, `K-O`, `P-T`, `U-Z` per regulatory allocation guidelines PVASF §2 & §5), vertical separator, 5 quick trigger toggle pills (`Price ≥ 15%`, `Price Z ≥ 1.65σ`, `Vol Z ≥ 1.65σ`, `Circuit ≥ 3d`, `180D Highs ≥ 1`), and a live scrip counter indicator (`Showing X of Y scrips`). Frozen sticky styling is applied to the first table column (`Scrip`), preserving stock identity during horizontal scrolling across wide viewports.
-
----
-
-## 10. API Service Reference Matrix (26 Endpoints)
-
-The FastAPI server exposes 26 production REST endpoints organized across 4 router modules:
-
-| # | HTTP Verb | Endpoint Route | Router File | Primary Handler Function | Access Control | Description |
-| :-: | :---: | :--- | :--- | :--- | :--- | :--- |
-| 1 | `GET` | `/api/v1/surveillance/health` | `surveillance.py` | `health_check()` | Public | System status check and spec verification. |
-| 2 | `GET` | `/api/v1/surveillance/dates` | `surveillance.py` | `get_available_dates()` | Authenticated | Returns sorted list of distinct trading dates in warehouse. |
-| 3 | `GET` | `/api/v1/surveillance/watchlist` | `surveillance.py` | `get_watchlist()` | Authenticated | Returns scrips scoring $\ge 60.0$ cutoff for observation date. |
-| 4 | `GET` | `/api/v1/surveillance/scrips` | `surveillance.py` | `get_scrips()` | Authenticated | Returns full scrip population summary with venue breakdown. |
-| 5 | `GET` | `/api/v1/surveillance/scrip/{scrip_id}` | `surveillance.py` | `get_scrip_detail()` | Authenticated | Returns deep-dive scrip details, 180D OHLCV series, and metrics. |
-| 6 | `GET` | `/api/v1/surveillance/scrip/{scrip_id}/participants` | `surveillance.py` | `get_scrip_participants()` | Authenticated | Returns Gross Positive/Negative LTP contributors, volume shares, pairs, and loops. |
-| 7 | `GET` | `/api/v1/surveillance/scrip/{scrip_id}/shareholding-breakdown` | `surveillance.py` | `get_scrip_shareholding_breakdown()` | Authenticated | Returns Day $t$ vs $T-180$ promoter & top 1% shareholder details and major shareholders registry. |
-| 8 | `GET` | `/api/v1/surveillance/scrip/{scrip_id}/corporate-actions` | `surveillance.py` | `get_scrip_corporate_actions()` | Authenticated | Returns 15-day corporate actions, material disclosures, and dilution factors. |
-| 9 | `GET` | `/api/v1/surveillance/scrip/{scrip_id}/export-excel` | `surveillance.py` | `export_scrip_excel()` | Authenticated | Generates and streams multi-sheet institutional Excel surveillance dossier (.xlsx). |
-| 10 | `GET` | `/api/v1/surveillance/weights` | `surveillance.py` | `get_weights()` | Authenticated | Retrieves active scoring model weights, threshold (60.0), and timestamp from `model_config.json`. |
-| 11 | `POST` | `/api/v1/surveillance/weights` | `surveillance.py` | `update_weights()` | Admin Only | Updates scoring model weights and threshold, persists to `model_config.json`, and records immutable audit log. |
-| 12 | `POST` | `/api/v1/surveillance/upload-eod` | `surveillance.py` | `upload_eod()` | Admin Only | Ingests and stages daily EOD market data file. |
-| 13 | `GET` | `/api/v1/trades/` | `trade_matches.py` | `list_trades()` | Authenticated | Paginated, filtered trade execution records. |
-| 14 | `GET` | `/api/v1/trades/stats/daily` | `trade_matches.py` | `daily_stats()` | Authenticated | Trade counts and values per symbol per day. |
-| 15 | `GET` | `/api/v1/trades/analysis/wash-trades` | `trade_matches.py` | `wash_trade_summary()` | Authenticated | Same-broker wash trade summary across symbols. |
-| 16 | `GET` | `/api/v1/trades/analysis/algo-breakdown` | `trade_matches.py` | `algo_breakdown()` | Authenticated | Algo vs DMA vs manual execution breakdown. |
-| 17 | `GET` | `/api/v1/trades/participant/{clnt_token}` | `trade_matches.py` | `participant_trades()` | Authenticated | All trades executed for a specific client token. |
-| 18 | `GET` | `/api/v1/trades/{trd_date}/{trd_num}` | `trade_matches.py` | `get_trade_detail()` | Authenticated | Single trade detail lookup by composite primary key. |
-| 19 | `GET` | `/api/v1/clients/pan/{pan}` | `clients.py` | `get_client_by_pan()` | Authenticated | Resolves client PAN to legal entity KYC profile, UCC, and linked demat accounts. |
-| 20 | `POST` | `/api/v1/auth/login` | `auth.py` | `login()` | Public | Validates credentials and issues 24-hour JWT token. |
-| 21 | `GET` | `/api/v1/auth/me` | `auth.py` | `get_me()` | Authenticated | Returns current authenticated user profile. |
-| 22 | `GET` | `/api/v1/auth/users` | `auth.py` | `list_users()` | Admin Only | Lists all registered system users. |
-| 23 | `POST` | `/api/v1/auth/users` | `auth.py` | `create_user()` | Admin Only | Registers a new surveillance officer. |
-| 24 | `PUT` | `/api/v1/auth/users/{user_id}/role` | `auth.py` | `update_user_role()` | Admin Only | Updates user RBAC role with anti-lockout protection. |
-| 25 | `PUT` | `/api/v1/auth/users/{user_id}/toggle` | `auth.py` | `toggle_user_active()` | Admin Only | Activates or deactivates user accounts. |
-| 26 | `GET` | `/api/v1/auth/audit-logs` | `auth.py` | `get_audit_logs()` | Authenticated | Returns immutable regulatory security audit trail. |
-
----
-
-## 11. Role-Based Access Control (RBAC) & Security Architecture
-
-The platform enforces strict Role-Based Access Control across three operational tiers:
-
-```
-┌─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│                                                4 DEFAULT SEEDED USER PROFILES                                           │
-├─────────────────┬───────────┬─────────────────────────────────┬───────────────────────────────┬─────────────────────────┤
-│ Username        │ Role      │ Full Name & Email               │ Department                    │ Default Credentials     │
-├─────────────────┼───────────┼─────────────────────────────────┼───────────────────────────────┼─────────────────────────┤
-│ `vishesh_admin` │ **Admin**   │ Vishesh Sanghvi                 │ Surveillance & Risk Oversight │ Password: `vishesh123`  │
-│                 │           │ `vishesh@surveillance.exchange.org`│                             │ (Full Governance & Admin)│
-├─────────────────┼───────────┼─────────────────────────────────┼───────────────────────────────┼─────────────────────────┤
-│ `arao_analyst`  │ **Analyst** │ Ananya Rao                      │ Market Conduct Division       │ Password: `arao123`     │
-│                 │           │ `arao@surveillance.exchange.org`   │                             │ (*Auto-authenticated on │
-│                 │           │                                 │                               │ initial web visit*)     │
-├─────────────────┼───────────┼─────────────────────────────────┼───────────────────────────────┼─────────────────────────┤
-│ `analyst_surv`  │ **Analyst** │ Surveillance Officer            │ Trade Investigations          │ Password: `analyst123`  │
-│                 │           │ `analyst@surveillance.exchange.org`│                            │ (Forensic Investigator) │
-├─────────────────┼───────────┼─────────────────────────────────┼───────────────────────────────┼─────────────────────────┤
-│ `guest_viewer`  │ **Viewer**  │ Audit Guest                     │ Compliance Review             │ Password: `guest123`    │
-│                 │           │ `viewer@surveillance.exchange.org` │                            │ (Read-Only Inspection)  │
-└─────────────────┴───────────┴─────────────────────────────────┴───────────────────────────────┴─────────────────────────┘
-```
-
-### 11.1 Operational RBAC Permissions Matrix
-
-| Permission Capability | Admin (`vishesh_admin`) | Analyst (`arao_analyst`, `analyst_surv`) | Viewer (`guest_viewer`) |
-| :--- | :---: | :---: | :---: |
-| **Watchlist Triage & Metric Sorting** | Yes | Yes | Yes |
-| **Forensic Charts & Deep-Dive Analysis** | Yes | Yes | Yes |
-| **Participant LTP & Counterparty Audits** | Yes | Yes | Yes |
-| **Client 360° Demographics Drawer** | Yes | Yes | Yes |
-| **Download Institutional Excel Dossier (.xlsx)** | Yes | Yes | Yes |
-| **Download Vector-Accurate A4 PDF Dossier** | Yes | Yes | Yes |
-| **Add / Edit Forensic Investigation Notes** | Yes | Yes | No |
-| **Mark Scrip Status (Under Inv. / Monitored)** | Yes | Yes | No |
-| **Model Weight Sliders & Threshold Calibration** | Yes | No | No |
-| **EOD Market Data Upload & Ingestion Staging** | Yes | No | No |
-| **User Provisioning, Role Updates & Suspension** | Yes | No | No |
-| **Full Regulatory Audit Log Inspection** | Yes | Yes | Read-Only |
-
-### Security Implementation Specifications
-1. **Password Encryption**: Implements **PBKDF2-HMAC-SHA256** with **100,000 iterations** and a unique random 16-byte salt per user (`hash_password` in `backend/security.py`).
-2. **Token Authentication**: Issues signed HMAC-SHA256 tokens expiring after **24 hours**. Clients transmit tokens via the `Authorization: Bearer <token>` HTTP header.
-3. **Anti-Lockout Protection**: `AuthService` prevents deactivating or demoting the last remaining active Admin user, ensuring system governance cannot be orphaned.
-4. **Immutable Audit Trail**: All authentication events (`LOGIN_SUCCESS`, `LOGIN_FAILED`), role modifications, and model weight calibrations automatically write immutable records to `compliance_audit_logs` capturing timestamp, username, role, action narrative, and client IP address.
-5. **FastAPI Security Headers & Origin Restriction**: `backend/main.py` enforces the `add_security_headers` middleware and restricts `CORSMiddleware` strictly to authorized origins (`http://localhost:3000`, `http://127.0.0.1:3000`, `http://localhost:8000`, `http://127.0.0.1:8000`, `http://localhost:8005`, `http://127.0.0.1:8005`), rejecting wildcard access.
-6. **Next.js 15 Middleware Security Enforcement**: `middleware.ts` intercepts all Next.js incoming requests, injecting strict enterprise HTTP headers:
-   - `X-Frame-Options: DENY` (clickjacking defense)
-   - `X-Content-Type-Options: nosniff` (MIME-sniffing prevention)
-   - `Referrer-Policy: strict-origin-when-cross-origin`
-   - `Permissions-Policy: camera=(), microphone=(), geolocation=()`
-   - `Cross-Origin-Opener-Policy: same-origin`
-   - `X-DNS-Prefetch-Control: on`
-   - `X-XSS-Protection: 1; mode=block`
-7. **In-Memory Sliding-Window Rate Limiting**: `backend/routers/auth.py` deploys `LoginRateLimiter` to protect `/api/v1/auth/login` against brute force credential attacks (maximum 25 login attempts per rolling 60-second window, imposing a 30-second lockout penalty).
-
----
-
-## 12. Engineering Audit, Live Verification & Scaling Architecture
-
-A rigorous, multi-pass engineering audit was executed across all layers of the codebase to guarantee that this architecture guide represents an authoritative, 100% verified blueprint.
-
-### 12.1 Live Physical Warehouse Scale Audit (854,061+ Genuine Records)
-
-The master relational database [`backend/db/surveillance.db`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/db/surveillance.db) was queried directly via the SQLite catalog engine. The warehouse hosts **854,061+ genuine physical records** (comprising 852,773 immutable market, participant, demat, calendar, and alert case records + 1,304+ dynamic append-only entries in `compliance_audit_logs`) across all 15 normalized tables (158 columns total), spanning **2,191 distinct exchange-listed scrips** and **179 distinct trading sessions** (2025-02-11 to 2025-11-03):
-
-| # | Table Name | Module Alignment | Physical Row Count | Columns | Key Surveillance Role |
-| :-: | :--- | :--- | :---: | :---: | :--- |
-| 1 | `daily_market_eod` | Module 2: Market Prices | **333,974** | 20 | Consolidated OHLCV, circuit bands, delivery volumes |
-| 2 | `market_baseline_stats` | Module 2: Baseline Stats | **333,974** | 9 | 180-day rolling return/volume mean, std dev, rolling highs |
-| 3 | `client_identity_master` | Module 1: Client KYC | **59,397** | 7 | Exchange client legal entities, PAN master, risk grades |
-| 4 | `client_demat_accounts` | Module 1: Demat Registry | **59,387** | 9 | Depository BO accounts, DP IDs, joint holders, active POA |
-| 5 | `participant_daily_trades` | Module 3: Participant Conduct | **58,898** | 17 | Client trade executions, Gross Positive/Negative LTP push |
-| 6 | `counterparty_trade_pairs` | Module 4: Counterparty Network| **6,700** | 16 | Matched buyer-seller pairs, pairwise LTP (Logic 1 & 2), wash trades |
-| 7 | `trading_session_calendar` | Module 7: Market Calendar | **426** | 4 | Authoritative exchange trading sessions and market holidays |
-| 8 | `compliance_audit_logs` | Module 8: Audit Trail | **1,304+** | 8 | Immutable regulatory security log, model calibrations (append-only) |
-| 9 | `surveillance_alert_cases` | Module 8: Alert Cases | **13** | 14 | Pre-populated historical triage cases (19 dynamic alerts on 2025-11-03) |
-| 10 | `portal_user_accounts` | Module 8: Officer Auth | **4** | 10 | Surveillance officers, PBKDF2 credentials, RBAC tiers |
-| 11 | `broker_daily_summary` | Module 7: Broker Totals | **0** | 9 | *Purged synthetic test data; awaiting live broker feed* |
-| 12 | `large_shareholders_registry`| Module 5: Large Holdings | **0** | 9 | *Purged synthetic test data; awaiting registrar feed* |
-| 13 | `shareholding_summary` | Module 5: Shareholder Stats | **0** | 11 | *Purged synthetic test data; awaiting exchange quarterly float feed* |
-| 14 | `corporate_events_feed` | Module 6: Corporate Events | **0** | 10 | *Purged synthetic test data; awaiting corporate announcements feed* |
-| 15 | `price_dilution_factors` | Module 6: Corporate Actions | **0** | 5 | *Purged synthetic test data; awaiting corporate adjustment feed* |
-| **Σ** | **15 Normalized Tables** | **8 Functional Modules** | **854,061+** | **158** | **Authoritative Relational Regulatory Data Warehouse** |
-
-#### Operational Scale Benchmarks
-- **Watchlist Triage Query Latency**: **~6.15 s** cold calculation across all 2,117 active scrips; **< 1 ms** cached in-memory response evaluated against the calibrated 60.0 threshold.
-- **Forensic Participants Query Latency**: **~283.36 ms** for complete participant aggregation, Gross Positive/Negative LTP ranking, counterparty pairs, and circular trading loops.
-- **Single-Stock Deep Dive Investigation**: **~48.02 ms** for complete 180-day baseline analysis, 5-parameter scoring breakdown, corporate actions, and major shareholding registry resolution.
-
-### 12.2 Automated Multi-Pass Test Suites
-
-The codebase is protected by four complementary automated test suites covering backend unit logic, database integrity, mathematical edge cases, API contracts, model calibration persistence, and frontend SSR route rendering (22 automated Pytest test modules total):
-
-1. **Pytest End-to-End Suite with Sandbox Database Isolation ([`tests/test_surveillance_e2e.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/tests/test_surveillance_e2e.py) & [`tests/conftest.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/tests/conftest.py))**:
-   - Executes 22 comprehensive test modules organized across 5 test classes against an isolated SQLite sandbox database initialized via SQLite's native `sqlite3.backup` API (`pvasf_test_surveillance_isolated.db`), guaranteeing zero state mutation or test pollution against live `surveillance.db`:
-     - **Database Integrity & ORM Coverage (`TestSurveillanceDatabase`)**:
-       1. `test_database_exists`: Confirms master database presence (`backend/db/surveillance.db`).
-       2. `test_database_integrity_and_fks`: Validates SQLite integrity check (`ok`) and foreign key consistency.
-       3. `test_table_coverage`: Asserts all 15 production tables exist.
-       4. `test_analytical_views`: Validates all 3 SQL views (`v_daily_surveillance_summary`, `v_participant_conduct_ranking`, `v_counterparty_concentration`).
-       5. `test_symbol_and_row_coverage`: Asserts $\ge 2,000$ scrips and $\ge 300,000$ market records.
-       6. `test_orm_query_all_15_entities`: Verifies SQLAlchemy 2.0 ORM queries against all 15 declarative models.
-       7. `test_orm_client_demat_foreign_key_join`: Validates relational joins between `ClientDematAccount` and `ClientIdentityMaster`.
-     - **Mathematical Scoring Engine (`TestScoringEngine`)**:
-       8. `test_engine_synthetic_pump_scoring`: Validates 5 mathematical anomaly algorithms against synthetic pump profiles.
-       9. `test_engine_interoperability_with_db`: Tests calculation engine against live database records.
-       10. `test_occl_mathematical_precision_and_spec_adherence`: Validates mathematical formula precision, OCCL pricing, lookbacks, and scoring threshold boundaries against regulatory specifications.
-     - **Proprietary Leak Prevention (`TestProprietaryLeakPrevention`)**:
-       11. `test_zero_warehouse_naming_leaks_in_active_code`: Enforces zero internal warehouse prefixes across active code.
-       12. `test_zero_teradatasql_dependencies`: Verifies zero deprecated proprietary drivers in active dependencies.
-     - **Live FastAPI Endpoints & RBAC Security (`TestFastAPIEndpoints`)**:
-       13. `test_health_check`: Verifies `GET /api/v1/surveillance/health` returns status `ONLINE`.
-       14. `test_unauthenticated_request_rejected`: Validates HTTP 401 guard on protected endpoints.
-       15. `test_authenticated_flow_admin_and_analyst`: Tests full officer flow (login, dates, watchlist, scrip detail, participants, shareholding, corporate actions, and binary Excel dossier streaming).
-       16. `test_rbac_forbidden_on_non_admin_weight_change`: Asserts Analyst or Viewer attempting model weight modifications receives HTTP 403 Forbidden.
-       17. `test_rbac_forbidden_on_non_admin_user_management`: Asserts Analyst attempting user creation or status toggling receives HTTP 403 Forbidden.
-       18. `test_tampered_token_rejected`: Confirms tampered or invalid JWT signatures receive HTTP 401 Unauthorized.
-     - **Security Hardenings & Rate Limiting (`TestSecurityHardenings`)**:
-       19. `test_eod_upload_rejects_disallowed_extension`: Validates that non-spreadsheet uploads (.sh, .py, .exe) receive HTTP 400.
-       20. `test_pan_lookup_generates_audit_log`: Verifies Client 360 PAN inspection generates a tamper-evident compliance audit trail record.
-       21. `test_login_rate_limiter_throttles_excessive_failures`: Validates sliding-window rate limiting on login attempts with HTTP 429 lockout.
-       22. `test_eod_upload_rejects_oversized_payload`: Verifies payload size limiting rejecting files > 50 MB with HTTP 413 Payload Too Large.
-   - **Result**: `22 passed in 16.80s` (100% pass rate).
-
-2. **Data & Mathematical Parity Cross-Verification Suite ([`scripts/cross_verify_data_parity.py`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/scripts/cross_verify_data_parity.py))**:
-   - Standalone parity audit script verifying complete mathematical and row-count parity between raw SQLite warehouse tables (`daily_market_eod`, `participant_daily_trades`, `counterparty_trade_pairs`) and FastAPI endpoint responses.
-
-3. **Comprehensive E2E Node.js Test Suite ([`scripts/verify_e2e.mjs`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/scripts/verify_e2e.mjs)) & Frontend API Contracts ([`scripts/test_frontend_api.mjs`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/scripts/test_frontend_api.mjs))**:
-   - Exercises multi-role authentication (`vishesh_admin`, `arao_analyst`, `guest_viewer`).
-   - Verifies active model weights and threshold (60.0) from `GET /api/v1/surveillance/weights` and on-disk [`backend/db/model_config.json`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/backend/db/model_config.json).
-   - Validates RBAC enforcement: asserts Analyst and Viewer receive HTTP 403 Forbidden when attempting calibration updates.
-   - Tests mathematical consistency of scrip detail 5-parameter score breakdown ($\sum \text{contributions} \equiv \text{final\_score}$).
-   - Executes full calibration update-audit-restore cycle and validates SSR HTML generation across all pages.
-   - Validates all 14 frontend API contracts against active backend endpoints with 100% pass rate.
-
-4. **Headless Route Integration Suite ([`scripts/test_frontend_routes.mjs`](file:///Users/vishesh/Downloads/UI_PVASF%20copy/scripts/test_frontend_routes.mjs))**:
-   - Programmatically requests all Next.js App Router endpoints (`/`, `/history`, `/settings`, `/analysis/TATAMOTORS`, `/analyse/TATAMOTORS` dynamic redirect).
-   - Validates HTTP 200 responses, confirms absence of unhandled React SSR exceptions, and verifies security token injection.
-
-5. **Static Analysis & Type Safety**:
-   - `npx tsc --noEmit`: `0 errors, 0 warnings` across all Next.js TypeScript files.
-   - `python3 -m compileall backend/ pv_alert_surveillance.py scripts/ tests/`: `0 errors` across all Python source modules.
-
-### 12.3 Teradata Enterprise Data Warehouse Scaling Architecture
-
-When scaling surveillance operations from hundreds of scrips to national-market scale (5,000+ exchange-listed securities over 10+ years, exceeding 100 million trade records), the system transitions from SQLite to an enterprise **Teradata Vantage Massive Parallel Processing (MPP)** data warehouse:
-
-```
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│                      TERADATA VANTAGE ENTERPRISE MPP DATA WAREHOUSE                    │
-│                 (100M+ Historical EOD Records | 5,000+ Exchange Scrips)                │
-└───────────────────────────────────────────┬────────────────────────────────────────────┘
-                                            │
-   ┌────────────────────────────────────────┴────────────────────────────────────────┐
-   ▼                                                                                 ▼
-ANALYTICAL WINDOW PUSHDOWN (IN-AMP PROCESSING)             PHYSICAL PARTITIONING & PRIMARY INDEXING
-- Computes 180D rolling mean/std on AMPs                   - NUPI: (symbol, trade_date) for zero skew
-- Evaluates Z-scores without data egress                   - PPI: RANGE_N by trade_date (Monthly partitions)
-- Zero memory bottlenecks on application tier             - Single-day queries scan ONLY 1 partition
-   │                                                                                 │
-   └────────────────────────────────────────┬────────────────────────────────────────┘
-                                            │
-                                            ▼
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│ TERADATA FASTEXPORT / TPT HIGH-SPEED EXTRACTION & DAILY STAGING                        │
-│ - Daily EOD batch pre-computes scores into `v_daily_surveillance_summary`              │
-│ - Automatically populates `surveillance_alert_cases` for watchlist triage              │
-└───────────────────────────────────────────┬────────────────────────────────────────────┘
-                                            │
-                                            ▼
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│ 2-TIER SERVING LAYER (FASTAPI + IN-MEMORY / REDIS CACHE)                               │
-│ - Pre-loads observation date watchlist into FastAPI in-memory LRU / Redis cache        │
-│ - Eliminates real-time warehouse queries for routine dashboard navigation              │
-│ - Delivers < 15ms response latency to Next.js compliance officers at 100M+ row scale   │
-└────────────────────────────────────────────────────────────────────────────────────────┘
-```
-
-1. **In-Database MPP Analytical Window Functions (Push-Down Execution)**:
-   - Rather than streaming millions of raw OHLCV rows across the network into application memory, 180-day baseline statistics and Z-scores are executed directly on Teradata Access Module Processors (AMPs) using ANSI SQL window functions:
-     ```sql
-     SELECT 
-         symbol,
-         trade_date,
-         close_price,
-         total_traded_quantity,
-         AVG(total_traded_quantity) OVER (
-             PARTITION BY symbol
-             ORDER BY trade_date
-             ROWS BETWEEN 180 PRECEDING AND 1 PRECEDING
-         ) AS baseline_volume_mean,
-         STDDEV_SAMP(total_traded_quantity) OVER (
-             PARTITION BY symbol
-             ORDER BY trade_date
-             ROWS BETWEEN 180 PRECEDING AND 1 PRECEDING
-         ) AS baseline_volume_std,
-         AVG((close_price - prev_close_price) / NULLIF(prev_close_price, 0)) OVER (
-             PARTITION BY symbol
-             ORDER BY trade_date
-             ROWS BETWEEN 180 PRECEDING AND 1 PRECEDING
-         ) AS baseline_return_mean,
-         STDDEV_SAMP((close_price - prev_close_price) / NULLIF(prev_close_price, 0)) OVER (
-             PARTITION BY symbol
-             ORDER BY trade_date
-             ROWS BETWEEN 180 PRECEDING AND 1 PRECEDING
-         ) AS baseline_return_std
-     FROM daily_market_eod;
-     ```
-   - Running this aggregation inside Teradata leverages dozens of parallel AMPs simultaneously, computing baselines across 5,000 scrips in seconds.
-2. **Physical Data Distribution & Indexing Topology**:
-   - **Non-Unique Primary Index (NUPI)**: Tables are indexed on `(symbol, trade_date)`. This guarantees even row hashing across all AMPs without data skew, preventing hot-spotting on high-volume scrips.
-   - **Partitioned Primary Index (PPI)**: Partitioned by `RANGE_N(trade_date BETWEEN DATE '2020-01-01' AND DATE '2030-12-31' EACH INTERVAL '1' MONTH)`. When an investigator queries date $t$, Teradata's optimizer eliminates 99% of historical data blocks, scanning only the specific monthly partition for that date.
-3. **2-Tier Serving Architecture**:
-   - To guarantee that the Next.js surveillance dashboard responds in $< 15\text{ms}$ regardless of historical warehouse volume, the architecture decouples batch computation from interactive serving:
-     - **Batch Tier (Teradata)**: Scheduled post-market EOD job executes the surveillance scoring engine, computes all 5 metrics, and materializes flagged scrips ($\ge 60.0$) into `surveillance_alert_cases`.
-     - **Serving Tier (FastAPI + Cache)**: FastAPI loads the day's pre-computed alert cases into an in-memory / Redis cache. When compliance officers navigate the dashboard, sort columns, or filter by risk tier, queries are served directly from cache in milliseconds without issuing a single query to Teradata. Single-stock deep dives query indexed partitions on demand.
-4. **Zero Code Changes in Frontend or Scoring Algorithms**:
-   - Because the platform adheres to the Strictly Layered Boundary Pattern and standardized relational column nomenclature (`close_price`, `total_traded_quantity`, `client_pan`), transitioning from SQLite to Teradata requires only updating the SQLAlchemy connection string in `DATABASE_URL` and running the DDL script. The Next.js UI, Pydantic DTOs, and REST API contracts remain 100% identical.
+_End of System Architecture Guide (`v12.0.0`)._

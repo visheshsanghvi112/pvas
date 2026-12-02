@@ -47,11 +47,11 @@ class ClientService:
 
         return {
             "pan": client.client_pan,
-            "clnt_id": f"CLI-{client.client_pan[-4:]}",
+            "clnt_id": client.client_pan,
             "tm_id": tm_id,
             "name": client.client_legal_name or "Unknown Entity",
             "category": client.entity_type or "Client",
-            "client_code": f"CL-{client.client_pan[-4:]}",
+            "client_code": client.client_pan,
             "city": client.residential_city or "—",
             "risk_grade": client.risk_profile_grade or "STANDARD",
             "terminals": [],

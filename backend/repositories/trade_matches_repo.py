@@ -39,6 +39,11 @@ class TradeMatchesRepository:
         b_tok = _pan_token(row.buyer_pan)
         s_tok = _pan_token(row.seller_pan)
 
+        b_tm = "".join(c for c in str(row.buyer_tm_id or "") if c.isdigit())
+        s_tm = "".join(c for c in str(row.seller_tm_id or "") if c.isdigit())
+        buyer_broker_id = int(b_tm) if b_tm else 0
+        seller_broker_id = int(s_tm) if s_tm else (buyer_broker_id if is_wash else 0)
+
         return TradeMatchRecord(
             trade_date=row.trade_date,
             trade_number=row.pair_match_id,
@@ -50,8 +55,8 @@ class TradeMatchesRepository:
             trade_value=val,
             is_same_broker_wash=is_wash,
             is_algo_trade=row.algo_execution_flag or 0,
-            buyer_broker_id=int(row.buyer_tm_id) if (row.buyer_tm_id and str(row.buyer_tm_id).isdigit()) else 101,
-            seller_broker_id=int(row.seller_tm_id) if (row.seller_tm_id and str(row.seller_tm_id).isdigit()) else (int(row.buyer_tm_id) if (is_wash and row.buyer_tm_id and str(row.buyer_tm_id).isdigit()) else 102),
+            buyer_broker_id=buyer_broker_id,
+            seller_broker_id=seller_broker_id,
             buyer_client_token=b_tok,
             seller_client_token=s_tok,
             session_type=2,
@@ -65,8 +70,14 @@ class TradeMatchesRepository:
         page: int = 1,
         page_size: int = 50,
     ) -> Tuple[List[TradeMatchRecord], int]:
-        # CounterpartyTradePair records represent NSE executions until multi-venue columns are added
+        # CounterpartyTradePair records represent NSE EQ regular-market executions
         if filters.exchange and filters.exchange.upper() not in ("ALL", "NSE"):
+            return [], 0
+        if filters.series and filters.series.upper() != "EQ":
+            return [], 0
+        if filters.session_type is not None and filters.session_type != 2:
+            return [], 0
+        if filters.segment_code is not None and filters.segment_code != 1:
             return [], 0
 
         q = self._db.query(CounterpartyTradePair)
@@ -82,6 +93,12 @@ class TradeMatchesRepository:
                 q = q.filter(CounterpartyTradePair.is_same_broker_wash == True)
             else:
                 q = q.filter(CounterpartyTradePair.is_same_broker_wash == False)
+        if filters.algo_flag is not None:
+            q = q.filter(CounterpartyTradePair.algo_execution_flag == filters.algo_flag)
+        if filters.buyer_broker_id is not None:
+            q = q.filter(CounterpartyTradePair.buyer_tm_id == str(filters.buyer_broker_id))
+        if filters.seller_broker_id is not None:
+            q = q.filter(CounterpartyTradePair.seller_tm_id == str(filters.seller_broker_id))
 
         total = q.count()
         offset = (page - 1) * page_size
@@ -126,27 +143,43 @@ class TradeMatchesRepository:
         date_from: Optional[date] = None,
         date_to: Optional[date] = None,
     ) -> List[dict[str, Any]]:
+        wash_count_expr = func.sum(
+            case((CounterpartyTradePair.is_same_broker_wash == True, 1), else_=0)
+        )
+        wash_value_expr = func.sum(
+            case(
+                (CounterpartyTradePair.is_same_broker_wash == True, CounterpartyTradePair.matched_turnover_value),
+                else_=0.0,
+            )
+        )
         q = self._db.query(
             CounterpartyTradePair.symbol.label("symbol"),
             CounterpartyTradePair.trade_date.label("trade_date"),
+            wash_count_expr.label("wash_count"),
+            wash_value_expr.label("wash_value"),
             func.count().label("total_count"),
-            func.sum(CounterpartyTradePair.matched_turnover_value).label("total_value"),
-        ).filter(CounterpartyTradePair.is_same_broker_wash == True)
+        )
 
         if date_from:
             q = q.filter(CounterpartyTradePair.trade_date >= date_from)
         if date_to:
             q = q.filter(CounterpartyTradePair.trade_date <= date_to)
 
-        rows = q.group_by(CounterpartyTradePair.symbol, CounterpartyTradePair.trade_date).all()
+        rows = (
+            q.group_by(CounterpartyTradePair.symbol, CounterpartyTradePair.trade_date)
+            .having(wash_count_expr > 0)
+            .all()
+        )
         return [
             {
                 "symbol": r.symbol,
                 "trade_date": r.trade_date,
-                "wash_trade_count": int(r.total_count or 0),
-                "wash_trade_value": float(r.total_value or 0),
-                "total_trade_count": int(r.total_count or 1),
-                "wash_pct": 100.0,
+                "wash_trade_count": int(r.wash_count or 0),
+                "wash_trade_value": float(r.wash_value or 0.0),
+                "total_trade_count": int(r.total_count or 0),
+                "wash_pct": round((int(r.wash_count or 0) / int(r.total_count)) * 100.0, 2)
+                if r.total_count
+                else 0.0,
             }
             for r in rows
         ]
@@ -182,7 +215,7 @@ class TradeMatchesRepository:
                 "total_count": total,
                 "algo_pct": algo_pct,
                 "dma_pct": 0.0,
-                "spoof_ratio": 1.0,
+                "spoof_ratio": 0.0,
             })
         return results
 

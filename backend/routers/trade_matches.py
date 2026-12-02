@@ -46,7 +46,7 @@ def _get_service(db: Session = Depends(get_db)) -> TradeMatchesService:
     response_description="Paginated trade records",
 )
 def list_trades(
-    symbol:              Optional[str]  = Query(None, description="Symbol e.g. NOVAENERGY"),
+    symbol:              Optional[str]  = Query(None, description="Symbol e.g. SKMEGGPROD"),
     date_from:           Optional[date] = Query(None, description="Start date YYYY-MM-DD"),
     date_to:             Optional[date] = Query(None, description="End date YYYY-MM-DD"),
     session_type:        Optional[int]  = Query(None, description="1=Pre-Open 2=Market 3=Close"),

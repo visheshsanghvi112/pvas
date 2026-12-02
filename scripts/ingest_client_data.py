@@ -36,17 +36,17 @@ DEFAULT_FILE = BASE_DIR / "client_data.xlsx"
 
 
 def classify_entity(pan: str, name: str, cat: any) -> str:
-    """Classifies entity type using PAN 4th character and market conventions."""
-    if not pan or len(pan) < 4:
-        return "PROPRIETARY"
-    c4 = pan[3].upper()
-    name_upper = (name or "").upper()
+    """Classifies entity type strictly from PAN 4th character and exchange proprietary flag."""
+    cat_str = str(cat).strip() if cat is not None else ""
+    name_upper = (name or "").strip().upper()
+    pan_upper = (pan or "").strip().upper()
 
-    if "PROPRIETARY" in name_upper or "POOL" in name_upper or str(cat) == "0":
+    if cat_str == "0" or pan_upper.startswith("PROP") or name_upper.startswith("PROPRIETARY TRADING POOL"):
         return "PROPRIETARY"
-    if "RESEARCH" in name_upper or "CAPITAL" in name_upper or "SECURITIES" in name_upper or "INVESTMENT" in name_upper:
-        return "FPI_INSTITUTIONAL" if c4 in ("C", "F") else "PROPRIETARY"
+    if len(pan_upper) < 4:
+        return "UNKNOWN"
 
+    c4 = pan_upper[3]
     mapping = {
         "P": "INDIVIDUAL",
         "C": "CORPORATE",
@@ -57,29 +57,9 @@ def classify_entity(pan: str, name: str, cat: any) -> str:
         "B": "BOI",
         "G": "GOVERNMENT",
         "J": "ARTIFICIAL_JURIDICAL",
-        "L": "LOCAL_AUTHORITY"
+        "L": "LOCAL_AUTHORITY",
     }
-    return mapping.get(c4, "INDIVIDUAL")
-
-
-def derive_risk_grade(turnover_val: float) -> str:
-    if turnover_val >= 10_000_000:  # >= 1 Cr
-        return "HIGH"
-    elif turnover_val >= 1_000_000:  # >= 10 Lakhs
-        return "MEDIUM"
-    return "LOW"
-
-
-def make_demat_no(pan: str) -> Tuple[str, str]:
-    """Generates deterministic DP ID and Client Beneficiary Account Number."""
-    h = hashlib.sha256(pan.encode("utf-8")).hexdigest()
-    if pan.startswith(("A", "B", "C", "D", "E", "F", "G")):
-        dp_id = "IN300126"  # NSDL
-        client_id = str(int(h[:8], 16) % 90000000 + 10000000)
-    else:
-        dp_id = "12081600"  # CDSL
-        client_id = str(int(h[:8], 16) % 9000000000000000 + 1000000000000000)
-    return dp_id, client_id
+    return mapping.get(c4, "UNKNOWN")
 
 
 def ingest_client_data(
@@ -164,14 +144,24 @@ def ingest_client_data(
     df["AGGRESSOR_BUY_QUANTITY"] = df["AGGRESSOR_BUY_QUANTITY"].astype(np.int64)
     df["client_category"] = df["client_category"].astype(str)
 
-    # Calculate derived trading metrics
+    # Derived trading metrics
     df["same_broker_wash_quantity"] = np.where(
         (df["BUY_QUANTITY"] > 0) & (df["SELL_QUANTITY"] > 0),
         np.minimum(df["BUY_QUANTITY"], df["SELL_QUANTITY"]),
         0
     )
-    df["buy_trade_count"] = np.where(df["BUY_QUANTITY"] > 0, np.maximum(1, df["BUY_QUANTITY"] // 250), 0)
-    df["sell_trade_count"] = np.where(df["SELL_QUANTITY"] > 0, np.maximum(1, df["SELL_QUANTITY"] // 250), 0)
+    # Trade execution counts: only populated if genuine trade count is provided in source feed.
+    # Defaults to 0 when not delivered by exchange (do NOT fabricate fake counts via // 250).
+    df["buy_trade_count"] = (
+        df["buy_trade_count"].fillna(0).astype(np.int64)
+        if "buy_trade_count" in df.columns
+        else 0
+    )
+    df["sell_trade_count"] = (
+        df["sell_trade_count"].fillna(0).astype(np.int64)
+        if "sell_trade_count" in df.columns
+        else 0
+    )
 
     # Deduplicate in case of duplicate executions per day
     df = df.drop_duplicates(subset=["symbol", "trade_date", "client_pan"]).reset_index(drop=True)
@@ -181,30 +171,24 @@ def ingest_client_data(
     print(f"\n[3/5] Extracting unique client PAN identities & KYC profiles...")
     client_totals = df.groupby(["client_pan", "client_legal_name", "client_category"]).agg({
         "BUY_TURNOVER_VALUE": "sum",
-        "SELL_TURNOVER_VALUE": "sum"
+        "SELL_TURNOVER_VALUE": "sum",
+        "trade_date": "min"
     }).reset_index()
     client_totals["total_turnover"] = client_totals["BUY_TURNOVER_VALUE"] + client_totals["SELL_TURNOVER_VALUE"]
     # If a PAN has multiple names, pick the longest name
     client_totals = client_totals.sort_values(by="total_turnover", ascending=False).drop_duplicates(subset=["client_pan"])
 
     identity_rows = []
-    demat_rows = []
     for _, row in client_totals.iterrows():
         pan = row["client_pan"]
         name = row["client_legal_name"]
         cat = row["client_category"]
-        turnover = row["total_turnover"]
+        first_trade_dt = str(row["trade_date"])[:10]
         entity_type = classify_entity(pan, name, cat)
-        risk_grade = derive_risk_grade(turnover)
-        dp_id, client_id = make_demat_no(pan)
 
+        # Genuine KYC attributes only: no fake city, no fake registration date, no fake risk profile
         identity_rows.append((
-            pan, name, entity_type, "ACTIVE", "MUMBAI", "2023-01-15", risk_grade
-        ))
-        demat_rows.append((
-            pan, dp_id, client_id, "2023-01-20", None, None,
-            1 if entity_type in ("CORPORATE", "PROPRIETARY", "FPI_INSTITUTIONAL") else 0,
-            f"HDFC****{abs(hash(pan)) % 9000 + 1000}"
+            pan, name, entity_type, "ACTIVE", None, first_trade_dt, "STANDARD"
         ))
 
     print(f"      Extracted {len(identity_rows):,} unique KYC entity records.")
@@ -226,7 +210,7 @@ def ingest_client_data(
             cursor.execute(f"DELETE FROM participant_daily_trades WHERE symbol IN ({placeholders})", symbols)
 
         # 1. Upsert client_identity_master
-        print(f"\n[4/5] Ingesting into client_identity_master & client_demat_accounts...")
+        print(f"\n[4/5] Ingesting verified legal entities into client_identity_master...")
         cursor.executemany("""
             INSERT INTO client_identity_master (
                 client_pan, client_legal_name, entity_type, account_state,
@@ -235,17 +219,16 @@ def ingest_client_data(
             ON CONFLICT(client_pan) DO UPDATE SET
                 client_legal_name = excluded.client_legal_name,
                 entity_type = excluded.entity_type,
+                account_state = excluded.account_state,
+                residential_city = excluded.residential_city,
+                registration_date = excluded.registration_date,
                 risk_profile_grade = excluded.risk_profile_grade;
         """, identity_rows)
 
-        cursor.executemany("""
-            INSERT INTO client_demat_accounts (
-                client_pan, depository_id, beneficiary_acc_no, account_open_date,
-                joint_holder_pan_2, joint_holder_pan_3, is_poa_active, bank_account_masked
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(beneficiary_acc_no) DO NOTHING;
-        """, demat_rows)
-        print(f"      Successfully inserted/updated {len(identity_rows):,} identities & demat accounts.")
+        # Purge synthetic/fake demat accounts (no depository feed delivered by exchange)
+        cursor.execute("DELETE FROM client_demat_accounts;")
+        print(f"      Successfully registered {len(identity_rows):,} verified client identities.")
+        print("      client_demat_accounts kept empty awaiting genuine NSDL/CDSL depository feed.")
 
         # 2. Insert participant_daily_trades
         print(f"\n[5/5] Ingesting {len(df):,} rows into participant_daily_trades...")

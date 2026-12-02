@@ -150,22 +150,16 @@ def standardize_dataframe(df: pd.DataFrame) -> pd.DataFrame:
     df["trade_date"] = pd.to_datetime(df["trade_date"], errors="coerce").dt.strftime("%Y-%m-%d")
     df = df.dropna(subset=["trade_date"])
 
-    # 5. Populate missing optional string fields
+    # 5. Populate missing optional string fields with empty strings (never fabricate ISINs or names)
     if "isin" not in df.columns or df["isin"].isna().all():
-        df["isin"] = df["symbol"].apply(lambda s: f"INE{abs(hash(s)) % 900000 + 100000}A01010")
+        df["isin"] = ""
     else:
         df["isin"] = df["isin"].fillna("").astype(str).str.strip()
-        # Fallback empty ISINs
-        mask_empty = df["isin"] == ""
-        if mask_empty.any():
-            df.loc[mask_empty, "isin"] = df.loc[mask_empty, "symbol"].apply(
-                lambda s: f"INE{abs(hash(s)) % 900000 + 100000}A01010"
-            )
 
     if "company_name" not in df.columns or df["company_name"].isna().all():
-        df["company_name"] = df["symbol"] + " Ltd"
+        df["company_name"] = ""
     else:
-        df["company_name"] = df["company_name"].fillna(df["symbol"] + " Ltd").astype(str).str.strip()
+        df["company_name"] = df["company_name"].fillna("").astype(str).str.strip()
 
     # 6. Coerce numeric fields safely
     numeric_cols = [
@@ -190,9 +184,9 @@ def standardize_dataframe(df: pd.DataFrame) -> pd.DataFrame:
             elif col in ["total_traded_quantity", "total_traded_value"]:
                 df[col] = 0
             elif col == "upper_circuit_limit":
-                df[col] = (df["close_price"] * 1.20).round(2)
+                df[col] = 0.0
             elif col == "lower_circuit_limit":
-                df[col] = (df["close_price"] * 0.80).round(2)
+                df[col] = 0.0
             else:
                 df[col] = np.nan
 
@@ -206,8 +200,8 @@ def standardize_dataframe(df: pd.DataFrame) -> pd.DataFrame:
     df["total_traded_value"] = df["total_traded_value"].fillna(
         df["total_traded_quantity"] * df["close_price"]
     ).round(2)
-    df["upper_circuit_limit"] = df["upper_circuit_limit"].fillna(df["close_price"] * 1.20).round(2)
-    df["lower_circuit_limit"] = df["lower_circuit_limit"].fillna(df["close_price"] * 0.80).round(2)
+    df["upper_circuit_limit"] = df["upper_circuit_limit"].fillna(0.0).round(2)
+    df["lower_circuit_limit"] = df["lower_circuit_limit"].fillna(0.0).round(2)
     df["week_52_high_price"] = df["week_52_high_price"].fillna(df["day_high_price"]).round(2)
     df["week_52_low_price"] = df["week_52_low_price"].fillna(df["day_low_price"]).round(2)
 
